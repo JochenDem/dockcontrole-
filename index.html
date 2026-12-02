@@ -542,12 +542,42 @@ async function sbRest(path,opt){
     if(val&&!found) o+='<option value="'+esc(val)+'" selected>'+esc(val)+'</option>';
     return '<select class="st" data-def="'+esc(def===undefined?(val||''):(def||''))+'" aria-label="Stillage type HU '+esc(code)+'">'+o+'</select>';
   }
-  /* Klanten met meerdere subnamen die als één klant tellen (bv. GAUME PRINCIPAUX, GAUME ACCESSOIRES, ARBO HOOFDPROFIELEN, ARBO GLASLATTEN). */
-  var KLANTGROEP=['GAUME','ARBO'];
+  /* Klanten met meerdere subnamen op hetzelfde adres tellen als één klant (bron: Partners_TMS_2026-11-25.xlsx).
+     Dezelfde naam in een andere gemeente blijft een aparte klant (bv. DESCHACHT Tielt, Hoogstraten en Zedelgem). */
+  var KLANTGROEPEN={
+    'ARBO':['ARBO','ARBO AFWERKINGSPROFIELEN','ARBO BEKLEDING','ARBO GLASLATTEN','ARBO HOOFDPROFIELEN','ARBO VERSTERKINGEN'], // Moeskroen
+    'ATC':['ATC PROJECTEN','ATC STOCK','ATC TIM'], // Hooglede-Gits
+    'BIPA':['BIPA SA','BIPA SA (COMPTE COULEUR)'], // Vailly Sur Aisne
+    'BMN VEGHEL':['BMN BOUWMATERIALEN BV VEGHEL','BMN VEGHEL'], // Veghel
+    'BOUTEN':['BOUTEN GEVELTECHNIEK B.V.','BOUTEN RAAMPROFIELEN'], // Baarlo
+    'BRAKS KUNSTSTOFFEN':['BRAKS KUNSTSTOFFEN BV','BRAKS KUNSTSTOFFEN NV'], // Uden
+    'COLORMATICS':['COLORMATICS BV','COLORMATICS BVBA'], // Maasmechelen
+    'DE CLERCK':['DE CLERCK BV','DE CLERCK LEVERINGEN'], // Sint-Gillis-Waas
+    'DECADT':['DECADT CONSTRUCT','DECADT DANIEL NV PROVEN'], // Proven
+    'DECSYS':['DECSYS NV','DECSYS WERF'], // Bornem
+    'DESCHACHT HOOGSTRATEN':['DESCHACHT HOOGSTRATEN','DESCHACHT STOCK (HOOGSTRATEN)'], // Hoogstraten
+    'DESCHACHT ZEDELGEM':['DESCHACHT KLANTENORDERS (ZEDELGEM)','DESCHACHT STOCKREFERENTIES (ZEDELGE','DESCHACHT TWINSON (ZEDELGEM','DESCHACHT ZEDELGEM'], // Zedelgem
+    'DEVRIESE':['DEVRIESE AFHALING','DEVRIESE GCV'], // Kortrijk
+    'DIDAK':['DIDAK','DIDAK INJECTION NV'], // Grobbendonk
+    'GAUME':['GAUME ACCESSOIRES','GAUME COULEURS SPECIALES','GAUME COULISSANT','GAUME ETS','GAUME PARECLOSES','GAUME PRINCIPAUX','GAUME PROFILES FINITIONS','GAUME SPECIALITES'], // Montignies-Sur-Sambre
+    'INSTITUT DON BOSCO':['INSTITUT DON BOSCO','INSTITUT DON BOSCO TOURNAI'], // Tournai
+    'JORDENS KUNSTSTOFFEN':['JORDENS KUNSTSTOFFEN BV'], // Zwijndrecht
+    'KURO':['KURO - GLASLATTEN','KURO - HOOFDPROFIELEN','KURO - HULPPROFIELEN'], // Etten
+    'MAAS JACOBS':['MAAS JACOBS BV-ELEGANT','MAAS JACOBS GLASLATTEN','MAAS JACOBS HARDSCHUIM','MAAS JACOBS VERSTERKINGEN'], // Zundert
+    'MARKETING ATC':['MARKETING ATC LOCATIE','MARKETING LOODS'], // Hooglede-Gits
+    'MR KUNSTSTOFFEN':['MR KUNSTSTOFFEN','MR KUNSTSTOFFEN B.V.','MR KUNSTSTOFFEN ELEGANT'], // Halsteren
+    'PLATTEEUW':['PLATTEEUW AFHALING','PLATTEEUW PATRICK BVBA'], // Staden
+    'PLOEG KOZIJNEN':['PLOEG KOZIJN FABRIEK LANGGOED','PLOEG KOZIJNEN - MAGAZIJN STUKGOED','PLOEG KOZIJNEN BV','PLOEG KOZIJNEN HAVERSTRAAT'], // Nieuw Vennep
+    'SARL EGLETONS':['SARL EGLETONS ELEGANT EGLETONS','SARL EGLETONS PVC EGLETONS'], // Egletons
+    'SK GEVELTECHNIEK':['SK GEVELTECHN.(LEV. ADRES)','SK GEVELTECHNIEK'], // Haaksbergen
+    'STEP ARCADIA':['STEP ARCADIA ELEGANT NSA GENLIS','STEP ARCADIA NSA GENLIS'] // Genlis
+  };
+  var KLANTVAN={};
+  Object.keys(KLANTGROEPEN).forEach(function(g){KLANTGROEPEN[g].forEach(function(n){KLANTVAN[n]=g})});
+  function klantNorm(k){return String(k||'').toUpperCase().replace(/\s+/g,' ').trim()}
   function klantKey(k){
-    var u=String(k||'').trim(),U=u.toUpperCase();
-    for(var i=0;i<KLANTGROEP.length;i++){var g=KLANTGROEP[i];if(U===g||U.indexOf(g+' ')===0) return g}
-    return u;
+    var u=String(k||'').trim();
+    return KLANTVAN[klantNorm(u)]||u;
   }
   /* S0 = bijpicking zonder eigen container: kies bij welke S1 van dezelfde klant ze fysiek ligt. */
   function s1Select(code,opts,val){
