@@ -13,3 +13,4 @@ Pagina om de klaargezette routes aan het dok af te vinken. Eén bestand, `index.
 - De kolom `volledig_gekeurd` in `dock_routes` wordt `true` zodra elke HU een keuze heeft (6m, 6.5m, ?, of gezien).
 
 Zet GitHub Pages aan op de branch `main`, map `/ (root)`.
+- Knoppen: **Openen** (geel) in de routelijst, **Controle afgerond (naar pc)** (groen) onderaan.
