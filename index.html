@@ -158,6 +158,9 @@ button.print:hover{background:#fbd4a2;border-color:#c98a3c;color:#4a2d05}
   #out tr.kind td.hu::before{left:2px}
   #out tr.kind{background:color-mix(in srgb,var(--accent-soft) 70%,transparent)}
   #out tr.kind td{background:none}
+  #out tr.kind{padding:5px 4px}
+  #out tr.kind td.hu .code{font-size:.85rem}
+  #out tr.kind td.r{display:none}
   #out td.u{display:none}
   #out td.chg{grid-column:1/-1;grid-row:5;font-size:.72rem}
   #out td.r{grid-column:1/-1;grid-row:3;text-align:left;font-size:.8rem;color:var(--muted)}
@@ -310,6 +313,11 @@ tr.kind td.hu::before{content:'\21B3';position:absolute;left:16px;top:50%;transf
 tr.kind td{background:color-mix(in srgb,var(--accent-soft) 70%,transparent)}
 html.printing select.s1k{-webkit-appearance:none;appearance:none;border:0;background:none;padding:0;min-width:0;width:auto;color:#000;margin-top:1px}
 html.printing select.s1k.leeg{display:none}
+/* Toegewezen S0: compacte rij zonder HU-type en gewicht, code in het klein. */
+tr.kind td{padding-top:3px;padding-bottom:3px}
+tr.kind select.s1k{margin-top:0}
+tr.kind td.hu .code{font-size:.78rem;line-height:1.3;padding:0 6px;letter-spacing:.06em}
+tr.kind td.hu small:not(.kl),tr.kind td.hu br{display:none}
 tr.grp td{background:var(--accent);color:var(--accent-ink);padding:10px 12px;border-bottom:1px solid var(--line)}
 tr.grp b{font-family:var(--font-display);font-size:1.5rem;font-weight:700;letter-spacing:.03em;text-transform:uppercase;line-height:1.1}
 #out tr.weg{display:none}
@@ -791,10 +799,10 @@ async function sbRest(path,opt){
       codes.push(code);
       var rc=(toeIs(sec)?'weg ':'')+(kind[hu]?'kind':'');
       h+='<tr'+(rc.trim()?' class="'+rc.trim()+'"':'')+' data-hu="'+esc(hu)+'" data-sec="'+esc(sec)+'" data-kl="'+esc(klantKey(klant))+'"><td class="n">'+n+'</td>'
-        +'<td class="ty">'+typeSelect(code,effType(hu),p.types[hu]||'')+(isLoose(hu)?s1Select(code,s1Opts(hu),s.s1||''):'')+'</td>'
+        +'<td class="ty">'+(kind[hu]?'':typeSelect(code,effType(hu),p.types[hu]||''))+(isLoose(hu)?s1Select(code,s1Opts(hu),s.s1||''):'')+'</td>'
         +'<td class="u" title="'+esc(p.users[hu]||'')+'">'+esc(userName(p.users[hu]))+'</td>'
         +(bytime?'<td class="chg">'+esc(chgText(p.changed[hu]))+'</td>':'')
-        +'<td class="r">'+(p.weights[hu]?esc(p.weights[hu])+' kg':'–')+'</td>'
+        +'<td class="r">'+(kind[hu]?'':(p.weights[hu]?esc(p.weights[hu])+' kg':'–'))+'</td>'
         +'<td class="hu"><span class="code">'+esc(code)+'</span>'
           +'<small class="kl">'+esc(klant)+'</small>'
           +'<small class="vol">'+esc(hu.slice(0,start))+'<mark>'+esc(code)+'</mark>'+esc(hu.slice(end))+'</small></td>'
