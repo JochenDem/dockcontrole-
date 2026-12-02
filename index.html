@@ -407,7 +407,6 @@ kbd{font-family:var(--font-mono);font-size:.8rem;padding:1px 6px;border:1px soli
       <div class="sum"><span class="k">Europalet 80×120</span><span class="v3" id="tpe">0</span></div>
       <div class="sum"><span class="k">Blokpalet 120×120</span><span class="v3" id="tpb">0</span></div>
       <div class="sum"><span class="k">Gasket 80×80</span><span class="v3" id="tpg">0</span></div>
-      <div class="sum"><span class="k">Andere pallet</span><span class="v3" id="tpo">0</span></div>
       <div class="sum"><span class="k">Dozen</span><span class="v3" id="tpd">0</span></div>
       <div class="sum end"><span class="k">Totaal paletten</span><span class="v3" id="tpt">0</span></div>
     </div>
@@ -529,8 +528,8 @@ async function sbRest(path,opt){
     return '<td class="c" data-l="6m"><input class="f6" type="checkbox" aria-label="6m HU '+esc(code)+'"'+(s.a?' checked':'')+'></td>'
       +'<td class="c" data-l="6.5m"><input class="f65" type="checkbox" aria-label="6.5m HU '+esc(code)+'"'+(s.b?' checked':'')+'></td>';
   }
-  var PALTYPE={P3:'pe',P1:'pg',P2:'po',P4:'po',B1:'pd'};
-  var SUM={rij:[],hus:0,a:0,b:0,pal:{pe:0,pb:0,pg:0,po:0,pd:0}};
+  var PALTYPE={P3:'pe',P1:'pg',P2:'pb',P4:'pb',B1:'pd'};
+  var SUM={rij:[],hus:0,a:0,b:0,pal:{pe:0,pb:0,pg:0,pd:0}};
   function updateCounts(){
     var ta=0,tb=0,found=false,orde=[],per={};
     out.querySelectorAll('tr[data-kl]').forEach(function(tr){
@@ -546,8 +545,8 @@ async function sbRest(path,opt){
     var rij=orde.map(function(k){return per[k]}),thus=0;
     rij.forEach(function(r){thus+=r.n});
     /* Totaal paletten bij Stukgoed (som van de velden in de Stukgoed-rijen). */
-    /* Telt uit het gekozen HU-type: P3 = Europalet, P1 = Gasket, P2/P4 = andere pallet, B1 = doos. */
-    var ps={pe:0,pb:0,pg:0,po:0,pd:0},anyPin=false;
+    /* Telt uit het gekozen HU-type: P3 = Europalet, P1 = Gasket, P2/P4 = Blokpalet, B1 = doos. */
+    var ps={pe:0,pb:0,pg:0,pd:0},anyPin=false;
     out.querySelectorAll('tr[data-hu] select.st').forEach(function(sel){
       var f=PALTYPE[(sel.value||'').toUpperCase()];
       if(f){ps[f]++;anyPin=true}
@@ -555,8 +554,7 @@ async function sbRest(path,opt){
     $('tpe').textContent=ps.pe;
     $('tpb').textContent=ps.pb;
     $('tpg').textContent=ps.pg;
-    $('tpo').textContent=ps.po;
-    $('tpt').textContent=ps.pe+ps.pb+ps.pg+ps.po;
+    $('tpt').textContent=ps.pe+ps.pb+ps.pg;
     $('tpd').textContent=ps.pd;
     $('palsums').hidden=!anyPin;
     n6El.textContent=found?String(ta):'–';
@@ -842,13 +840,12 @@ async function sbRest(path,opt){
     }
     h+='<tr class="tot"><td class="kl">Totaal</td><td class="num">'+(SUM.hus+xTot)+'</td><td class="num">'+(SUM.a+xa)+'</td><td class="num">'+(SUM.b+xb)+'</td></tr>';
     $('sumtab').innerHTML=h+'</tbody></table>';
-    var q=SUM.pal,p={pe:q.pe+xp.pe,pb:q.pb+xp.pb,pg:q.pg+xp.pg,po:q.po,pd:q.pd+xp.pd};
+    var q=SUM.pal,p={pe:q.pe+xp.pe,pb:q.pb+xp.pb,pg:q.pg+xp.pg,pd:q.pd+xp.pd};
     $('sumpal').innerHTML='<div class="sum"><span class="k">Europalet 80×120</span><span class="v3">'+p.pe+'</span></div>'
       +'<div class="sum"><span class="k">Blokpalet 120×120</span><span class="v3">'+p.pb+'</span></div>'
       +'<div class="sum"><span class="k">Gasket 80×80</span><span class="v3">'+p.pg+'</span></div>'
-      +(p.po?'<div class="sum"><span class="k">Andere pallet</span><span class="v3">'+p.po+'</span></div>':'')
       +'<div class="sum"><span class="k">Dozen</span><span class="v3">'+p.pd+'</span></div>'
-      +'<div class="sum end"><span class="k">Totaal paletten</span><span class="v3">'+(p.pe+p.pb+p.pg+p.po)+'</span></div>';
+      +'<div class="sum end"><span class="k">Totaal paletten</span><span class="v3">'+(p.pe+p.pb+p.pg)+'</span></div>';
   }
   $('pdfbot').addEventListener('click',function(){
     buildSum();
