@@ -159,6 +159,8 @@ button.print:hover{background:#fbd4a2;border-color:#c98a3c;color:#4a2d05}
   #out td.c{grid-row:1;text-align:center}
   #out td.c::before{content:attr(data-l);display:block;font-size:.62rem;letter-spacing:.06em;color:var(--muted);margin-bottom:3px}
   #out td.c input{width:30px;height:30px}
+  #out td.c.ok{grid-column:3/5}
+  #out td.c.ok::before{display:none}
   #out td.pcell{grid-column:1/-1;grid-row:4}
   #out .palrow{gap:8px;flex-wrap:wrap}
   #out .palrow label{flex:1 1 44%}
@@ -520,18 +522,11 @@ async function sbRest(path,opt){
     out.querySelectorAll('select.st').forEach(function(sel){sel.value=sel.getAttribute('data-def')||''});
     updateCounts();
   }
-  /* Stukgoed-HU's krijgen invulvelden in de plaats van de vakjes 6m en 6.5m. */
-  var PALF=[['pe','Europalet','80×120'],['pb','Blokpalet','120×120'],['pg','Gasket','80×80'],['pd','Dozen','']];
+  /* Stukgoed-HU's (B- en P-types) krijgen net als de S0-labels een vinkje 'gezien' in de plaats van 6m en 6.5m; het HU-type kies je in het dropvenster. */
   function lastCells(hu,code,s,kind){
-    if(kind==='loose') return '<td class="c ok" colspan="2" data-l="gezien"><label class="okl"><input class="fok" type="checkbox" aria-label="Gecontroleerd HU '+esc(code)+'"'+(s.ok?' checked':'')+'><span>gezien</span></label></td>';
-    if(kind!=='piece'){
-      return '<td class="c" data-l="6m"><input class="f6" type="checkbox" aria-label="6m HU '+esc(code)+'"'+(s.a?' checked':'')+'></td>'
-        +'<td class="c" data-l="6.5m"><input class="f65" type="checkbox" aria-label="6.5m HU '+esc(code)+'"'+(s.b?' checked':'')+'></td>';
-    }
-    return '<td class="pcell" colspan="2"><div class="palrow">'+PALF.map(function(f){
-      var vol=f[1]+(f[2]?' '+f[2]:'');
-      return '<label title="'+esc(vol)+'"><span class="pd" data-vol="'+esc(vol)+'">'+esc(f[1])+'</span><input class="pin" type="number" min="0" step="1" inputmode="numeric" data-f="'+f[0]+'" aria-label="'+esc(vol)+' HU '+esc(code)+'" value="'+esc(s[f[0]]===undefined?'':s[f[0]])+'"></label>';
-    }).join('')+'</div></td>';
+    if(kind==='loose'||kind==='piece') return '<td class="c ok" colspan="2" data-l="gezien"><label class="okl"><input class="fok" type="checkbox" aria-label="Gezien HU '+esc(code)+'"'+(s.ok?' checked':'')+'><span>gezien</span></label></td>';
+    return '<td class="c" data-l="6m"><input class="f6" type="checkbox" aria-label="6m HU '+esc(code)+'"'+(s.a?' checked':'')+'></td>'
+      +'<td class="c" data-l="6.5m"><input class="f65" type="checkbox" aria-label="6.5m HU '+esc(code)+'"'+(s.b?' checked':'')+'></td>';
   }
   var SUM={rij:[],hus:0,a:0,b:0,pal:{pe:0,pb:0,pg:0,pd:0}};
   function updateCounts(){
