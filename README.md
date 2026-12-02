@@ -4,7 +4,7 @@ Pagina om de klaargezette routes aan het dok af te vinken. Eén bestand, `index.
 
 - De routes komen uit de tabel `dock_routes` in het Supabase-project **work-sap** (TU als sleutel). Inloggen met dezelfde work-sap-login als de andere pagina's.
 - Per HU maar één keuze: 6m, 6.5m of `?` (niet gevonden, de rij wordt oranje).
-- S0-labels toewijzen aan een S1 van dezelfde klant.
+- S0-labels (bijpicking zonder eigen container) toewijzen aan een S1 van dezelfde klant via een tweede dropvenster; de S0 springt dan in onder die S1. Het vinkje **gezien** blijft.
 - Stukgoed (B- en P-types) werkt zoals de stillages: HU-type kiezen in het dropvenster en een vinkje **gezien**.
 - Het palettentotaal telt mee volgens het gekozen HU-type: P3 = Europalet, P1 = Gasket 80×80, P2/P4 = Blokpalet 120×120, B1 = dozen.
 - De dock is aanpasbaar; alles wat je aanduidt wordt automatisch teruggeschreven.

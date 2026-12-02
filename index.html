@@ -153,6 +153,11 @@ button.print:hover{background:#fbd4a2;border-color:#c98a3c;color:#4a2d05}
   #out td.hu small.vol{display:none}
   #out td.ty{grid-column:1/-1;grid-row:2}
   #out td.ty select.st{width:100%;min-width:0}
+  #out td.ty select.s1k{min-width:0}
+  #out tr.kind td.hu{padding-left:24px}
+  #out tr.kind td.hu::before{left:2px}
+  #out tr.kind{background:color-mix(in srgb,var(--accent-soft) 70%,transparent)}
+  #out tr.kind td{background:none}
   #out td.u{display:none}
   #out td.chg{grid-column:1/-1;grid-row:5;font-size:.72rem}
   #out td.r{grid-column:1/-1;grid-row:3;text-align:left;font-size:.8rem;color:var(--muted)}
@@ -296,6 +301,15 @@ th,td{padding:6px 12px}
 td.hu mark{font-weight:500;padding:0 1px}
 select.st{width:100%;min-width:220px;padding:4px 8px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--ink);font:inherit}
 select.st:focus{background:var(--surface);border-color:var(--accent)}
+/* S0 bij een S1: tweede dropvenster en de rij ingesprongen onder die S1. */
+select.s1k{display:block;width:100%;min-width:220px;margin-top:5px;padding:3px 8px;border:1px dashed var(--line);border-radius:5px;background:var(--bg);color:var(--muted);font:inherit;font-size:.85rem}
+select.s1k:focus{background:var(--surface);border-color:var(--accent);border-style:solid}
+select.s1k:not(.leeg){border-style:solid;border-color:var(--accent);color:var(--accent);font-weight:600}
+tr.kind td.hu{padding-left:40px;position:relative}
+tr.kind td.hu::before{content:'\21B3';position:absolute;left:16px;top:50%;transform:translateY(-50%);font-size:1.25rem;line-height:1;color:var(--accent);font-family:var(--font-body)}
+tr.kind td{background:color-mix(in srgb,var(--accent-soft) 70%,transparent)}
+html.printing select.s1k{-webkit-appearance:none;appearance:none;border:0;background:none;padding:0;min-width:0;width:auto;color:#000;margin-top:1px}
+html.printing select.s1k.leeg{display:none}
 tr.grp td{background:var(--accent);color:var(--accent-ink);padding:10px 12px;border-bottom:1px solid var(--line)}
 tr.grp b{font-family:var(--font-display);font-size:1.5rem;font-weight:700;letter-spacing:.03em;text-transform:uppercase;line-height:1.1}
 #out tr.weg{display:none}
@@ -510,6 +524,32 @@ async function sbRest(path,opt){
     if(val&&!found) o+='<option value="'+esc(val)+'" selected>'+esc(val)+'</option>';
     return '<select class="st" data-def="'+esc(def===undefined?(val||''):(def||''))+'" aria-label="Stillage type HU '+esc(code)+'">'+o+'</select>';
   }
+  /* S0 = bijpicking zonder eigen container: kies bij welke S1 van dezelfde klant ze fysiek ligt. */
+  function s1Select(code,opts,val){
+    if(!opts.length) return '<select class="s1k leeg" disabled aria-label="S1 voor HU '+esc(code)+'"><option value="">geen S1 bij deze klant</option></select>';
+    var o='<option value="">– bij welke S1? –</option>',found=false;
+    opts.forEach(function(x){
+      var sel=x.hu===val;if(sel) found=true;
+      o+='<option value="'+esc(x.hu)+'"'+(sel?' selected':'')+'>bij S1 '+esc(x.code)+(x.w?' · '+esc(x.w)+' kg':'')+'</option>';
+    });
+    return '<select class="s1k'+(found?'':' leeg')+'" aria-label="S1 voor HU '+esc(code)+'">'+o+'</select>';
+  }
+  /* Zet elke toegewezen S0 meteen onder zijn S1, als die S1 in dezelfde lijst staat. */
+  function nestS0(list,parentOf){
+    var inList={},kids={},moved={},res=[];
+    list.forEach(function(hu){inList[hu]=1});
+    list.forEach(function(hu){
+      var pa=parentOf(hu);
+      if(pa&&pa!==hu&&inList[pa]){(kids[pa]=kids[pa]||[]).push(hu);moved[hu]=1}
+    });
+    list.forEach(function(hu){
+      if(moved[hu]) return;
+      res.push(hu);
+      (kids[hu]||[]).forEach(function(c){res.push(c)});
+    });
+    res.moved=moved;
+    return res;
+  }
   var SKEY='dockcontrole-velden',state={};
   try{state=JSON.parse(localStorage.getItem(SKEY)||'{}')||{}}catch(e){state={}}
   function saveState(){try{localStorage.setItem(SKEY,JSON.stringify(state))}catch(e){}}
@@ -520,6 +560,7 @@ async function sbRest(path,opt){
     out.querySelectorAll('input.f6,input.f65,input.fok').forEach(function(i){i.checked=false});
     out.querySelectorAll('input.pin').forEach(function(i){i.value=''});
     out.querySelectorAll('select.st').forEach(function(sel){sel.value=sel.getAttribute('data-def')||''});
+    out.querySelectorAll('select.s1k').forEach(function(sel){sel.value=''});
     updateCounts();
   }
   /* Stukgoed-HU's (B- en P-types) krijgen net als de S0-labels een vinkje 'gezien' in de plaats van 6m en 6.5m; het HU-type kies je in het dropvenster. */
@@ -568,11 +609,13 @@ async function sbRest(path,opt){
     else if(e.target.classList.contains('f6')) s.a=e.target.checked;
     else if(e.target.classList.contains('f65')) s.b=e.target.checked;
     else if(e.target.classList.contains('fok')) s.ok=e.target.checked;
+    else if(e.target.classList.contains('s1k')) s.s1=e.target.value;
     else if(e.target.classList.contains('pin')) s[e.target.getAttribute('data-f')]=e.target.value;
     saveState();
-    if(e.target.classList.contains('st')){
+    var cls=e.target.classList.contains('st')?'st':(e.target.classList.contains('s1k')?'s1k':'');
+    if(cls){
       render();
-      var again=out.querySelector('tr[data-hu="'+(window.CSS&&CSS.escape?CSS.escape(hu):hu)+'"] select.st');
+      var again=out.querySelector('tr[data-hu="'+(window.CSS&&CSS.escape?CSS.escape(hu):hu)+'"] select.'+cls);
       if(again) again.focus();
       return;
     }
@@ -677,6 +720,19 @@ async function sbRest(path,opt){
       var end=hu.length-skip,start=end-take;
       return start<0?hu:hu.slice(start,end);
     }
+    /* De S1 waarbij een S0 ligt: enkel geldig als het nog een S1 van dezelfde klant is. */
+    function parentOf(hu){
+      var s=state[hu];
+      if(!s||!s.s1||!isLoose(hu)) return null;
+      return (tt(s.s1)==='S1'&&(p.customers[s.s1]||'')===(p.customers[hu]||''))?s.s1:null;
+    }
+    function s1Opts(hu){
+      var k=p.customers[hu]||'';
+      return p.hus.filter(function(x){return tt(x)==='S1'&&(p.customers[x]||'')===k})
+        .map(function(x){return {hu:x,code:codeVan(x),w:p.weights[x]||''}})
+        .sort(function(a,b){return a.code<b.code?-1:a.code>b.code?1:0});
+    }
+    var kind={};
     var lijst=p.hus.slice();
     if(bytime){
       lijst.sort(function(x,y){
@@ -697,7 +753,8 @@ async function sbRest(path,opt){
     if(bytime){
       volgorde=lijst.map(function(hu){return {hu:hu,sec:''}});
     }else{
-      var stuk=lijst.filter(isPiece),rest=lijst.filter(function(hu){return !isPiece(hu)});
+      var stuk=lijst.filter(isPiece),rest=nestS0(lijst.filter(function(hu){return !isPiece(hu)}),parentOf);
+      kind=rest.moved;
       volgorde=[];
       if(stuk.length){volgorde.push({sub:stuk.length,title:'Stukgoed',sec:'stuk'});stuk.forEach(function(hu){volgorde.push({hu:hu,sec:'stuk'})})}
       if(rest.length){
@@ -725,8 +782,9 @@ async function sbRest(path,opt){
       }
       var code=hu.slice(start,end),s=state[hu]||{};
       codes.push(code);
-      h+='<tr'+(toeIs(sec)?' class="weg"':'')+' data-hu="'+esc(hu)+'" data-sec="'+esc(sec)+'" data-kl="'+esc(klant)+'"><td class="n">'+n+'</td>'
-        +'<td class="ty">'+typeSelect(code,effType(hu),p.types[hu]||'')+'</td>'
+      var rc=(toeIs(sec)?'weg ':'')+(kind[hu]?'kind':'');
+      h+='<tr'+(rc.trim()?' class="'+rc.trim()+'"':'')+' data-hu="'+esc(hu)+'" data-sec="'+esc(sec)+'" data-kl="'+esc(klant)+'"><td class="n">'+n+'</td>'
+        +'<td class="ty">'+typeSelect(code,effType(hu),p.types[hu]||'')+(isLoose(hu)?s1Select(code,s1Opts(hu),s.s1||''):'')+'</td>'
         +'<td class="u" title="'+esc(p.users[hu]||'')+'">'+esc(userName(p.users[hu]))+'</td>'
         +(bytime?'<td class="chg">'+esc(chgText(p.changed[hu]))+'</td>':'')
         +'<td class="r">'+(p.weights[hu]?esc(p.weights[hu])+' kg':'–')+'</td>'
@@ -933,6 +991,7 @@ async function sbRest(path,opt){
       if(x.a) st.a=true;
       if(x.b) st.b=true;
       if(x.ok) st.ok=true;
+      if(x.s1) st.s1=x.s1;
       ['pe','pb','pg','pd'].forEach(function(k){if(x[k]) st[k]=x[k]});
       if(x.type!==undefined&&x.type!==x.type_export) st.t=x.type;
       if(Object.keys(st).length) state[x.hu]=st;
@@ -994,7 +1053,7 @@ async function sbRest(path,opt){
       var s=state[x.hu]||{},n={};
       for(var k in x) n[k]=x[k];
       n.type=(s.t!==undefined?s.t:(x.type_export||''));
-      n.a=s.a?1:0;n.b=s.b?1:0;n.ok=s.ok?1:0;
+      n.a=s.a?1:0;n.b=s.b?1:0;n.ok=s.ok?1:0;n.s1=s.s1||'';
       n.pe=s.pe||'';n.pb=s.pb||'';n.pg=s.pg||'';n.pd=s.pd||'';
       return n;
     });
