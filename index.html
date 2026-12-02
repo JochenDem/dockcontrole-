@@ -532,8 +532,8 @@ async function sbRest(path,opt){
     if(val&&!found) o+='<option value="'+esc(val)+'" selected>'+esc(val)+'</option>';
     return '<select class="st" data-def="'+esc(def===undefined?(val||''):(def||''))+'" aria-label="Stillage type HU '+esc(code)+'">'+o+'</select>';
   }
-  /* Klanten met meerdere subnamen die als één klant tellen (bv. GAUME PRINCIPAUX, GAUME SPECIALITES, GAUME ACCESSOIRES). */
-  var KLANTGROEP=['GAUME'];
+  /* Klanten met meerdere subnamen die als één klant tellen (bv. GAUME PRINCIPAUX, GAUME ACCESSOIRES, ARBO HOOFDPROFIELEN, ARBO GLASLATTEN). */
+  var KLANTGROEP=['GAUME','ARBO'];
   function klantKey(k){
     var u=String(k||'').trim(),U=u.toUpperCase();
     for(var i=0;i<KLANTGROEP.length;i++){var g=KLANTGROEP[i];if(U===g||U.indexOf(g+' ')===0) return g}
