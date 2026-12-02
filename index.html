@@ -524,6 +524,13 @@ async function sbRest(path,opt){
     if(val&&!found) o+='<option value="'+esc(val)+'" selected>'+esc(val)+'</option>';
     return '<select class="st" data-def="'+esc(def===undefined?(val||''):(def||''))+'" aria-label="Stillage type HU '+esc(code)+'">'+o+'</select>';
   }
+  /* Klanten met meerdere subnamen die als één klant tellen (bv. GAUME PRINCIPAUX, GAUME SPECIALITES, GAUME ACCESSOIRES). */
+  var KLANTGROEP=['GAUME'];
+  function klantKey(k){
+    var u=String(k||'').trim(),U=u.toUpperCase();
+    for(var i=0;i<KLANTGROEP.length;i++){var g=KLANTGROEP[i];if(U===g||U.indexOf(g+' ')===0) return g}
+    return u;
+  }
   /* S0 = bijpicking zonder eigen container: kies bij welke S1 van dezelfde klant ze fysiek ligt. */
   function s1Select(code,opts,val){
     if(!opts.length) return '<select class="s1k leeg" disabled aria-label="S1 voor HU '+esc(code)+'"><option value="">geen S1 bij deze klant</option></select>';
@@ -724,11 +731,11 @@ async function sbRest(path,opt){
     function parentOf(hu){
       var s=state[hu];
       if(!s||!s.s1||!isLoose(hu)) return null;
-      return (tt(s.s1)==='S1'&&(p.customers[s.s1]||'')===(p.customers[hu]||''))?s.s1:null;
+      return (tt(s.s1)==='S1'&&klantKey(p.customers[s.s1])===klantKey(p.customers[hu]))?s.s1:null;
     }
     function s1Opts(hu){
-      var k=p.customers[hu]||'';
-      return p.hus.filter(function(x){return tt(x)==='S1'&&(p.customers[x]||'')===k})
+      var k=klantKey(p.customers[hu]);
+      return p.hus.filter(function(x){return tt(x)==='S1'&&klantKey(p.customers[x])===k})
         .map(function(x){return {hu:x,code:codeVan(x),w:p.weights[x]||''}})
         .sort(function(a,b){return a.code<b.code?-1:a.code>b.code?1:0});
     }
@@ -777,13 +784,13 @@ async function sbRest(path,opt){
       var end=hu.length-skip,start=end-take;
       var klant=p.customers[hu]||'Geen klant';
       if(start<0){
-        h+='<tr class="bad'+(toeIs(sec)?' weg':'')+'" data-sec="'+esc(sec)+'" data-kl="'+esc(klant)+'"><td class="n">'+n+'</td><td colspan="'+(cs-2)+'">Te kort voor de regel hierboven</td><td class="hu">'+esc(hu)+'</td><td class="c" colspan="2"></td></tr>';
+        h+='<tr class="bad'+(toeIs(sec)?' weg':'')+'" data-sec="'+esc(sec)+'" data-kl="'+esc(klantKey(klant))+'"><td class="n">'+n+'</td><td colspan="'+(cs-2)+'">Te kort voor de regel hierboven</td><td class="hu">'+esc(hu)+'</td><td class="c" colspan="2"></td></tr>';
         return;
       }
       var code=hu.slice(start,end),s=state[hu]||{};
       codes.push(code);
       var rc=(toeIs(sec)?'weg ':'')+(kind[hu]?'kind':'');
-      h+='<tr'+(rc.trim()?' class="'+rc.trim()+'"':'')+' data-hu="'+esc(hu)+'" data-sec="'+esc(sec)+'" data-kl="'+esc(klant)+'"><td class="n">'+n+'</td>'
+      h+='<tr'+(rc.trim()?' class="'+rc.trim()+'"':'')+' data-hu="'+esc(hu)+'" data-sec="'+esc(sec)+'" data-kl="'+esc(klantKey(klant))+'"><td class="n">'+n+'</td>'
         +'<td class="ty">'+typeSelect(code,effType(hu),p.types[hu]||'')+(isLoose(hu)?s1Select(code,s1Opts(hu),s.s1||''):'')+'</td>'
         +'<td class="u" title="'+esc(p.users[hu]||'')+'">'+esc(userName(p.users[hu]))+'</td>'
         +(bytime?'<td class="chg">'+esc(chgText(p.changed[hu]))+'</td>':'')
