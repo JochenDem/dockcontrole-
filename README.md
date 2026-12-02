@@ -14,3 +14,4 @@ Pagina om de klaargezette routes aan het dok af te vinken. Eén bestand, `index.
 
 Zet GitHub Pages aan op de branch `main`, map `/ (root)`.
 - Knoppen: **Openen** (geel) in de routelijst, **Controle afgerond (naar pc)** (groen) onderaan.
+- Totalen: **containers** = S1 (DEC big), S2 (DEC small), S3 (Inoutic), S7 (Euro), per type en samen (S0 telt nooit mee); **Twinson-paletten** = alle W-types, aparte telling; **paletten** = P1–P4, aparte telling. De samenvatting per klant toont HU's, containers, 6m, 6.5m, Twinson en paletten.
