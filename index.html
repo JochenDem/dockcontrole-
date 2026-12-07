@@ -256,6 +256,48 @@ html.onlysum section[aria-labelledby="h-plak"],html.onlysum section[aria-labelle
 #sumsec td.kl small{display:block;font-family:var(--font-mono);font-size:.7rem;font-weight:400;letter-spacing:0;text-transform:none;color:var(--muted)}
 #sumsec tr.tot td{border-top:2px solid var(--ink);border-bottom:0;font-weight:700;background:var(--accent-soft)}
 #sumsec tr.tot td.num{font-family:var(--font-display);font-size:1.35rem}
+/* ---- Afdruk: totalen per soort in een gekleurd blok, types als kleine vakjes, totaal containers/paletten in het geel ----
+   Geldt voor de samenvatting (#sumsec, enkel op papier) en voor 3. Totalen op de volledige afdruk (html.printing). */
+.bt{display:none}
+#sumsec .band,html.printing .band{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px 8px;border:1px solid #c9d3dd;border-radius:6px;padding:8px 10px;margin-top:2px;background:#f6f8fa}
+#sumsec .band .bt,html.printing .band .bt{display:flex;align-items:center;width:100%;font-family:var(--font-display);font-weight:700;font-size:1rem;text-transform:uppercase;letter-spacing:.05em;margin:-2px 0 0}
+#sumsec .band .sum,html.printing .band .sum{flex:0 1 auto;min-width:92px;gap:0;padding:3px 9px 4px;background:#fff;border:1px solid #c9d3dd;border-left:5px solid #8a96a3;border-radius:4px;margin:0}
+#sumsec .band .sum .k,html.printing .band .sum .k{font-size:.62rem;letter-spacing:.04em;color:#333;font-weight:600}
+#sumsec .band .sum .v3,html.printing .band .sum .v3{font-size:1.3rem;line-height:1.1}
+#sumsec .band .sum.nul,html.printing .band .sum.nul{opacity:.45}
+/* Het totaal: groot, in het geel, rechts. */
+#sumsec .band .sum.end,html.printing .band .sum.end{margin-left:auto;min-width:150px;padding:5px 14px;background:#ffe08a;border:2px solid #d9a400;border-left-width:2px;align-items:flex-end;justify-content:center;opacity:1}
+#sumsec .band .sum.end .k,html.printing .band .sum.end .k{font-size:.74rem;font-weight:700;color:#3a2a00}
+#sumsec .band .sum.end .v3,html.printing .band .sum.end .v3{font-size:2.1rem;color:#000}
+/* Containers: blauw blok, elk type een eigen kleur. */
+#sumsec .band.cont,html.printing .band.cont{background:#eaf2fb;border-color:#a9c6e4}
+#sumsec .band.cont .bt,html.printing .band.cont .bt{color:#1d4f86}
+#sumsec .band [data-t="S1"],html.printing .band [data-t="S1"]{border-left-color:#1d5fa8}
+#sumsec .band [data-t="S2"],html.printing .band [data-t="S2"]{border-left-color:#59a3e8}
+#sumsec .band [data-t="S3"],html.printing .band [data-t="S3"]{border-left-color:#7b4fc9}
+#sumsec .band [data-t="S7"],html.printing .band [data-t="S7"]{border-left-color:#13898a}
+#sumsec .band [data-t="xd"],html.printing .band [data-t="xd"]{border-left-color:#d07a00}
+/* Paletten: groen blok. */
+#sumsec .band.pal,html.printing .band.pal{background:#ebf7ef;border-color:#a8d5b6}
+#sumsec .band.pal .bt,html.printing .band.pal .bt{color:#1b6a3c}
+#sumsec .band [data-t="pe"],html.printing .band [data-t="pe"]{border-left-color:#1f7a45}
+#sumsec .band [data-t="pb"],html.printing .band [data-t="pb"]{border-left-color:#4cae6e}
+#sumsec .band [data-t="pg"],html.printing .band [data-t="pg"]{border-left-color:#9ccc65}
+#sumsec .band [data-t="pd"],html.printing .band [data-t="pd"]{border-left-color:#a0703a;border-style:dashed solid dashed solid}
+/* Twinson: bruin blok, totaal niet in het geel. */
+#sumsec .band.tw,html.printing .band.tw{background:#f8f1e7;border-color:#dcc4a2}
+#sumsec .band.tw .bt,html.printing .band.tw .bt{color:#7a4f1d}
+#sumsec .band.tw .sum,html.printing .band.tw .sum{border-left-color:#b07a3a}
+#sumsec .band.tw .sum.end,html.printing .band.tw .sum.end{background:#fff;border-color:#b07a3a}
+/* Lengtes en gewicht (volledige afdruk): neutraal en compact. */
+html.printing .band.len{background:#fff}
+html.printing .band.len .sum{border-left-color:#c9d3dd}
+html.printing .band.len .sum.end{background:#fff;border-color:#c9d3dd}
+html.printing .band.len .sum.end .v3{font-size:1.5rem}
+/* Totaalrij van de tabel: containers en paletten in het geel. */
+#sumsec tr.tot td.geel{background:#ffe08a;box-shadow:inset 0 0 0 2px #d9a400}
+html.printing section[aria-labelledby="h-tot"] .band+.band{margin-top:8px}
+#sumsec .band{margin-top:4px}
 /* De exportknop onderaan in het lichtblauw. */
 button.blue{background:#d6e7f7;border-color:#8fb9de;color:#10385c}
 button.blue:hover{background:#c2dcf3;border-color:#5e97c9;color:#0b2b47}
@@ -434,26 +476,28 @@ kbd{font-family:var(--font-mono);font-size:.8rem;padding:1px 6px;border:1px soli
       </div>
     </div>
     <!-- Containers: S1, S2, S3 en S7 tellen mee in het totaal (S0 nooit). -->
-    <div class="sums">
-      <div class="sum"><span class="k">S1 · DEC big</span><span class="v3" id="cS1">–</span></div>
-      <div class="sum"><span class="k">S2 · DEC small</span><span class="v3" id="cS2">–</span></div>
-      <div class="sum"><span class="k">S3 · Inoutic</span><span class="v3" id="cS3">–</span></div>
-      <div class="sum"><span class="k">S7 · Euro</span><span class="v3" id="cS7">–</span></div>
+    <div class="sums band cont">
+      <div class="bt">Containers</div>
+      <div class="sum" data-t="S1"><span class="k">S1 · DEC big</span><span class="v3" id="cS1">–</span></div>
+      <div class="sum" data-t="S2"><span class="k">S2 · DEC small</span><span class="v3" id="cS2">–</span></div>
+      <div class="sum" data-t="S3"><span class="k">S3 · Inoutic</span><span class="v3" id="cS3">–</span></div>
+      <div class="sum" data-t="S7"><span class="k">S7 · Euro</span><span class="v3" id="cS7">–</span></div>
       <div class="sum end"><span class="k">Totaal containers</span><span class="v3" id="s1n">–</span></div>
     </div>
-    <div class="sums sums2">
+    <div class="sums sums2 band len">
       <div class="sum"><span class="k">6m</span><span class="v3" id="n6">–</span></div>
       <div class="sum"><span class="k">6.5m</span><span class="v3" id="n65">–</span></div>
       <div class="sum"><span class="k">Gewicht containers</span><span class="v3" id="s1w">–</span></div>
       <div class="sum end"><span class="k">Totaal gewicht TU</span><span class="v3" id="total">–</span></div>
     </div>
     <!-- Twinson-paletten (W-types): aparte telling. -->
-    <div class="sums sums2" id="twsums" hidden></div>
-    <div class="sums sums2" id="palsums" hidden>
-      <div class="sum"><span class="k">Europalet 80×120</span><span class="v3" id="tpe">0</span></div>
-      <div class="sum"><span class="k">Blokpalet 120×120</span><span class="v3" id="tpb">0</span></div>
-      <div class="sum"><span class="k">Gasket 80×80</span><span class="v3" id="tpg">0</span></div>
-      <div class="sum"><span class="k">Dozen</span><span class="v3" id="tpd">0</span></div>
+    <div class="sums sums2 band tw" id="twsums" hidden></div>
+    <div class="sums sums2 band pal" id="palsums" hidden>
+      <div class="bt">Paletten</div>
+      <div class="sum" data-t="pe"><span class="k">Europalet 80×120</span><span class="v3" id="tpe">0</span></div>
+      <div class="sum" data-t="pb"><span class="k">Blokpalet 120×120</span><span class="v3" id="tpb">0</span></div>
+      <div class="sum" data-t="pg"><span class="k">Gasket 80×80</span><span class="v3" id="tpg">0</span></div>
+      <div class="sum" data-t="pd"><span class="k">Dozen</span><span class="v3" id="tpd">0</span></div>
       <div class="sum end"><span class="k">Totaal paletten</span><span class="v3" id="tpt">0</span></div>
     </div>
   </section>
@@ -468,9 +512,9 @@ kbd{font-family:var(--font-mono);font-size:.8rem;padding:1px 6px;border:1px soli
   <section class="panel sumonly" id="sumsec" aria-label="Samenvatting per klant">
     <div class="kop" id="sumkop"></div>
     <div class="tablewrap" id="sumtab"></div>
-    <div class="sums sums2" id="sumcont"></div>
-    <div class="sums sums2" id="sumtw"></div>
-    <div class="sums sums2" id="sumpal"></div>
+    <div class="sums sums2 band cont" id="sumcont"></div>
+    <div class="sums sums2 band tw" id="sumtw"></div>
+    <div class="sums sums2 band pal" id="sumpal"></div>
   </section>
 </div>
 
@@ -668,6 +712,12 @@ async function sbRest(path,opt){
     if(!TNAAM){TNAAM={};TYPES.forEach(function(x){TNAAM[x[0]]=x[1]})}
     return TNAAM[t]||'';
   }
+  /* Vakjes met 0 grijs, zodat de types met een aantal opvallen (enkel in de afdruk zichtbaar). */
+  function markNul(root){
+    (root||document).querySelectorAll('.band .sum').forEach(function(x){
+      var v=x.querySelector('.v3');x.classList.toggle('nul',!!v&&/^[0–-]$/.test(v.textContent.trim()));
+    });
+  }
   function twBoxes(tw){
     var h='',n=0;
     Object.keys(tw).sort().forEach(function(t){n+=tw[t];h+='<div class="sum"><span class="k">'+esc(t+' · '+typeNaam(t))+'</span><span class="v3">'+tw[t]+'</span></div>'});
@@ -678,7 +728,7 @@ async function sbRest(path,opt){
     CONT.forEach(function(t){$('c'+t).textContent=found?String(ct[t]||0):'–';tot+=ct[t]||0});
     s1nEl.textContent=found?String(tot):'–';
     var b=twBoxes(tw);
-    $('twsums').innerHTML=b.h;
+    $('twsums').innerHTML='<div class="bt">Twinson</div>'+b.h;
     $('twsums').hidden=!b.n;
     return {c:tot,ct:ct,tw:tw,twn:b.n};
   }
@@ -724,6 +774,7 @@ async function sbRest(path,opt){
     n65El.textContent=found?String(tb):'–';
     var sk=toonSoorten(found,ct,tw);
     SUM={rij:rij,hus:thus,a:ta,b:tb,pal:ps,c:sk.c,ct:ct,tw:tw,twn:sk.twn};
+    markNul(document.querySelector('section[aria-labelledby="h-tot"]'));
   }
   function onField(e){
     var tr=e.target.closest('tr[data-hu]');if(!tr) return;
@@ -1051,21 +1102,24 @@ async function sbRest(path,opt){
       h+='<tr class="xd"><td class="kl">Crossdock</td><td class="num">'+xTot+'</td><td class="num">'+xTot+'</td><td class="num">'+xa+'</td><td class="num">'+xb+'</td><td class="num">0</td><td class="num">'+(xp.pe+xp.pb+xp.pg)+'</td></tr>';
     }
     var rw=0,rp=0;SUM.rij.forEach(function(r){rw+=r.w||0;rp+=r.p||0});
-    h+='<tr class="tot"><td class="kl">Totaal</td><td class="num">'+(SUM.hus+xTot)+'</td><td class="num">'+(SUM.c+xTot)+'</td><td class="num">'+(SUM.a+xa)+'</td><td class="num">'+(SUM.b+xb)+'</td><td class="num">'+rw+'</td><td class="num">'+(rp+xp.pe+xp.pb+xp.pg)+'</td></tr>';
+    h+='<tr class="tot"><td class="kl">Totaal</td><td class="num">'+(SUM.hus+xTot)+'</td><td class="num geel">'+(SUM.c+xTot)+'</td><td class="num">'+(SUM.a+xa)+'</td><td class="num">'+(SUM.b+xb)+'</td><td class="num">'+rw+'</td><td class="num geel">'+(rp+xp.pe+xp.pb+xp.pg)+'</td></tr>';
     $('sumtab').innerHTML=h+'</tbody></table>';
     var ch='';
-    CONT.forEach(function(t){ch+='<div class="sum"><span class="k">'+esc(t+' · '+CLAB[t])+'</span><span class="v3">'+(SUM.ct[t]||0)+'</span></div>'});
-    if(xTot) ch+='<div class="sum"><span class="k">Crossdock</span><span class="v3">'+xTot+'</span></div>';
+    CONT.forEach(function(t){ch+='<div class="sum" data-t="'+t+'"><span class="k">'+esc(t+' · '+CLAB[t])+'</span><span class="v3">'+(SUM.ct[t]||0)+'</span></div>'});
+    if(xTot) ch+='<div class="sum" data-t="xd"><span class="k">Crossdock</span><span class="v3">'+xTot+'</span></div>';
+    ch='<div class="bt">Containers</div>'+ch;
     $('sumcont').innerHTML=ch+'<div class="sum end"><span class="k">Totaal containers</span><span class="v3">'+(SUM.c+xTot)+'</span></div>';
     var tb2=twBoxes(SUM.tw);
-    $('sumtw').innerHTML=tb2.h;
+    $('sumtw').innerHTML='<div class="bt">Twinson</div>'+tb2.h;
     $('sumtw').hidden=!tb2.n;
     var q=SUM.pal,p={pe:q.pe+xp.pe,pb:q.pb+xp.pb,pg:q.pg+xp.pg,pd:q.pd+xp.pd};
-    $('sumpal').innerHTML='<div class="sum"><span class="k">Europalet 80×120</span><span class="v3">'+p.pe+'</span></div>'
-      +'<div class="sum"><span class="k">Blokpalet 120×120</span><span class="v3">'+p.pb+'</span></div>'
-      +'<div class="sum"><span class="k">Gasket 80×80</span><span class="v3">'+p.pg+'</span></div>'
-      +'<div class="sum"><span class="k">Dozen</span><span class="v3">'+p.pd+'</span></div>'
+    $('sumpal').innerHTML='<div class="bt">Paletten</div>'
+      +'<div class="sum" data-t="pe"><span class="k">Europalet 80×120</span><span class="v3">'+p.pe+'</span></div>'
+      +'<div class="sum" data-t="pb"><span class="k">Blokpalet 120×120</span><span class="v3">'+p.pb+'</span></div>'
+      +'<div class="sum" data-t="pg"><span class="k">Gasket 80×80</span><span class="v3">'+p.pg+'</span></div>'
+      +'<div class="sum" data-t="pd"><span class="k">Dozen</span><span class="v3">'+p.pd+'</span></div>'
       +'<div class="sum end"><span class="k">Totaal paletten</span><span class="v3">'+(p.pe+p.pb+p.pg)+'</span></div>';
+    markNul($('sumsec'));
   }
   $('pdfbot').addEventListener('click',function(){
     buildSum();
