@@ -788,17 +788,43 @@ async function sbRest(path,opt){
   }
   /* De gegevens komen uit de tabel dock_routes; ROW is de rij van de geopende TU. */
   var ROW=null;
+  /* Routes kunnen nog in Amerikaanse opmaak binnenkomen (565.860 · 12/06/2026): alles naar de Belgische opmaak. */
+  function numVal(s){
+    s=String(s||'').trim();if(!s) return null;
+    var i=Math.max(s.lastIndexOf(','),s.lastIndexOf('.'));
+    var v=i<0?parseFloat(s):parseFloat(s.slice(0,i).replace(/[.,]/g,'')+'.'+s.slice(i+1));
+    return isNaN(v)?null:v;
+  }
+  function normGewicht(s){
+    var v=numVal(s);
+    return v===null?s:v.toLocaleString('nl-BE',{minimumFractionDigits:3,maximumFractionDigits:3});
+  }
+  function datumVolgorde(lijst){
+    var dmy=0,mdy=0,slash=0,n=0;
+    lijst.forEach(function(d){
+      var m=/^(\d{2})([.\/-])(\d{2})\2(\d{4})$/.exec(d||'');if(!m) return;
+      n++;if(+m[1]>12) dmy++;if(+m[3]>12) mdy++;if(m[2]==='/') slash++;
+    });
+    if(dmy&&!mdy) return 'dmy';
+    if(mdy&&!dmy) return 'mdy';
+    return n&&slash===n?'mdy':'dmy';
+  }
+  function normDatum(d,vlg){
+    var m=/^(\d{2})[.\/-](\d{2})[.\/-](\d{4})$/.exec(d||'');if(!m) return d;
+    return vlg==='mdy'?m[2]+'.'+m[1]+'.'+m[3]:m[1]+'.'+m[2]+'.'+m[3];
+  }
   function parse(){
     if(!ROW||!Array.isArray(ROW.hus)||!ROW.hus.length) return null;
     var types={},users={},weights={},customers={},changed={},hus=[];
+    var vlg=datumVolgorde(ROW.hus.map(function(x){return x&&x.gew_datum}));
     ROW.hus.forEach(function(x){
       if(!x||!x.hu) return;
       hus.push(x.hu);
       if(x.type_export) types[x.hu]=x.type_export;
       if(x.user) users[x.hu]=x.user;
-      if(x.gewicht) weights[x.hu]=x.gewicht;
+      if(x.gewicht) weights[x.hu]=normGewicht(x.gewicht);
       if(x.klant) customers[x.hu]=x.klant;
-      if(x.gew_datum) changed[x.hu]={d:x.gew_datum,t:x.gew_uur||''};
+      if(x.gew_datum) changed[x.hu]={d:normDatum(x.gew_datum,vlg),t:x.gew_uur||''};
     });
     return {dock:ROW.dock||'',hus:hus,types:types,users:users,weights:weights,customers:customers,changed:changed};
   }
