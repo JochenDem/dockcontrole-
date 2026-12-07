@@ -590,9 +590,16 @@ async function sbRest(path,opt){
   var KLANTVAN={};
   Object.keys(KLANTGROEPEN).forEach(function(g){KLANTGROEPEN[g].forEach(function(n){KLANTVAN[n]=g})});
   function klantNorm(k){return String(k||'').toUpperCase().replace(/\s+/g,' ').trim()}
+  /* Klanten waarbij elke naam die met hetzelfde woord begint dezelfde klant is (bv. HEMMAR PVC NV, HEMMAR-KLEUR 7, HEMMAR-ROLLUIKEN). */
+  var KLANTPREFIX=['HEMMAR'];
   function klantKey(k){
-    var u=String(k||'').trim();
-    return KLANTVAN[klantNorm(u)]||u;
+    var u=String(k||'').trim(),n=klantNorm(u);
+    if(KLANTVAN[n]) return KLANTVAN[n];
+    for(var i=0;i<KLANTPREFIX.length;i++){
+      var pf=KLANTPREFIX[i];
+      if(n===pf||(n.indexOf(pf)===0&&/[\s\-_.\/]/.test(n.charAt(pf.length)))) return pf;
+    }
+    return u;
   }
   /* S0 = bijpicking zonder eigen container: kies bij welke S1 van dezelfde klant ze fysiek ligt. */
   function s1Select(code,opts,val){
@@ -720,6 +727,8 @@ async function sbRest(path,opt){
   }
   function onField(e){
     var tr=e.target.closest('tr[data-hu]');if(!tr) return;
+    /* Keuzevensters: enkel op 'change' verwerken (niet dubbel via 'input'). */
+    if(e.type==='input'&&e.target.tagName==='SELECT') return;
     var hu=tr.getAttribute('data-hu'),s=state[hu]||(state[hu]={});
     if(e.target.classList.contains('st')) s.t=e.target.value;
     else if(e.target.classList.contains('f6')) s.a=e.target.checked;
@@ -730,9 +739,12 @@ async function sbRest(path,opt){
     saveState();
     var cls=e.target.classList.contains('st')?'st':(e.target.classList.contains('s1k')?'s1k':'');
     if(cls){
+      /* Na een keuze (stillage type of bij welke S1) gaat het keuzevenster dicht en blijft niets geselecteerd. */
+      e.target.blur();
+      var y=window.scrollY;
       render();
-      var again=out.querySelector('tr[data-hu="'+(window.CSS&&CSS.escape?CSS.escape(hu):hu)+'"] select.'+cls);
-      if(again) again.focus();
+      window.scrollTo(0,y);
+      if(document.activeElement&&document.activeElement!==document.body&&out.contains(document.activeElement)) document.activeElement.blur();
       return;
     }
     updateCounts();
