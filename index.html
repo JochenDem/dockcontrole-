@@ -463,7 +463,7 @@ kbd{font-family:var(--font-mono);font-size:.8rem;padding:1px 6px;border:1px soli
     </div>
     <div class="row between syncbar noprint">
       <div class="row">
-        <button type="button" class="groen" id="klaar">Controle afgerond <span class="bsub">(naar pc)</span></button>
+        <button type="button" class="geel" id="klaar">Controle afgerond <span class="bsub">(naar pc)</span></button>
         <button type="button" id="leeg">Velden leegmaken</button>
         <button type="button" id="sluit">Sluiten</button>
       </div>
@@ -1249,6 +1249,7 @@ async function sbRest(path,opt){
     saveKop();fillXdrow();
     var x=$('xd');x.value=kop.x;x.style.height='';growXd();
     tuEl.value=r.tu;
+    knopKlaar(r.status==='klaar');
     render();
     info(r.gecontroleerd_op
       ? 'Afgewerkt '+stamp(r.gecontroleerd_op)+(r.gecontroleerd_door?' door '+r.gecontroleerd_door:'')+' · klaargezet '+stamp(r.klaargezet_op)
@@ -1278,12 +1279,13 @@ async function sbRest(path,opt){
     saveKop();fillXdrow();
     var x=$('xd');x.value='';x.style.height='';
     render();
+    knopKlaar(false);
     bewaar();
     info('Alles leeggemaakt.','ok');
   });
   $('sluit').addEventListener('click',function(){
     clearTimeout(wacht);
-    ROW=null;state={};saveState();
+    ROW=null;state={};saveState();knopKlaar(false);
     tuEl.value='';dockEl.value='';
     kop.xt='';['x6','x65','xpe','xpb','xpg','xpd'].forEach(function(k){kop[k]=''});kop.x='';
     saveKop();fillXdrow();
@@ -1305,8 +1307,8 @@ async function sbRest(path,opt){
   }
   var bezig=false,opnieuw=false,wacht=null;
   async function bewaar(extra){
-    if(!ROW) return;
-    if(bezig){opnieuw=true;return}
+    if(!ROW) return false;
+    if(bezig){opnieuw=true;return false}
     bezig=true;
     var tu=ROW.tu;
     var body={hus:huLijst(),crossdock:{t:kop.xt||'',a:kop.x6||'',b:kop.x65||'',pe:kop.xpe||'',pb:kop.xpb||'',pg:kop.xpg||'',pd:kop.xpd||'',tekst:kop.x||''}};
@@ -1318,14 +1320,24 @@ async function sbRest(path,opt){
         if(extra&&extra.status) ROW.status=extra.status;
       }
       if(!extra) info('Bewaard om '+new Date().toLocaleTimeString('nl-BE',{hour:'2-digit',minute:'2-digit'})+'.','ok');
+      return true;
     }catch(e){
       info(praat(e,'bewaren mislukt')+(e&&e.status===401?' Nog niets bewaard.':''),'err');
+      return false;
     }finally{
       bezig=false;
       if(opnieuw){opnieuw=false;bewaar()}
     }
   }
-  function bewaarStraks(){clearTimeout(wacht);wacht=setTimeout(function(){wacht=null;bewaar()},900)}
+  /* Knop 'Controle afgerond': geel = nog te versturen, groen = verstuurd naar de pc.
+     Elke wijziging na het versturen zet de knop terug op geel. */
+  var klaarBtn=$('klaar');
+  function knopKlaar(ok){
+    klaarBtn.classList.toggle('groen',!!ok);
+    klaarBtn.classList.toggle('geel',!ok);
+    klaarBtn.querySelector('.bsub').textContent=ok?'(verzonden \u2713)':'(naar pc)';
+  }
+  function bewaarStraks(){knopKlaar(false);clearTimeout(wacht);wacht=setTimeout(function(){wacht=null;bewaar()},900)}
   out.addEventListener('input',bewaarStraks);
   out.addEventListener('change',bewaarStraks);
   xdrow.addEventListener('input',bewaarStraks);
@@ -1337,7 +1349,11 @@ async function sbRest(path,opt){
     if(!ROW){info('Kies eerst een route.','err');return}
     clearTimeout(wacht);wacht=null;
     var tu=ROW.tu;
-    await bewaar({status:'klaar',gecontroleerd_op:new Date().toISOString(),gecontroleerd_door:wie()});
+    /* Loopt er nog een bewaarbeurt, dan eerst die laten afwerken. */
+    while(bezig) await new Promise(function(r){setTimeout(r,100)});
+    var ok=await bewaar({status:'klaar',gecontroleerd_op:new Date().toISOString(),gecontroleerd_door:wie()});
+    if(!ok) return;
+    if(ROW&&ROW.tu===tu) knopKlaar(true);
     info('Controle van TU '+tu+' afgerond.','ok');
     haalLijst();
   });
@@ -1353,7 +1369,7 @@ async function sbRest(path,opt){
   $('lgPw').addEventListener('keydown',function(e){if(e.key==='Enter')$('lgBtn').click()});
   $('lgOut').addEventListener('click',async function(){
     await sbLogout();dbToon();
-    LIJST=[];ROW=null;state={};saveState();render();
+    LIJST=[];ROW=null;state={};saveState();knopKlaar(false);render();
     routes.innerHTML='<div class="empty">Log in om de routes te zien.</div>';
   });
 
