@@ -380,6 +380,10 @@ button.vouw{display:inline-flex;align-items:center;gap:10px;background:none;bord
 button.vouw:hover{background:color-mix(in srgb,#fff 22%,transparent);color:inherit}
 .pijl{width:0;height:0;border-left:7px solid currentColor;border-top:5px solid transparent;border-bottom:5px solid transparent;transform:rotate(90deg);transition:transform .12s}
 tr.sub.toe .pijl{transform:rotate(0deg)}
+/* Afgevinkte HU's: onderaan in een groene klapsectie 'Checked' (standaard dicht). */
+#out tr.sub[data-sec="chk"] td,#out tr.sub[data-sec="chk"]{background:var(--ok)}
+#out tr[data-sec="chk"]:not(.sub) td.hu .code{opacity:.75}
+html.printing #out tr.weg{display:table-row}
 tr.sub td{text-align:center;background:var(--accent);padding:5px 12px;border-bottom:1px solid var(--line);font-family:var(--font-display);font-size:1.25rem;text-transform:uppercase;letter-spacing:.05em;color:var(--accent-ink);font-weight:700;line-height:1.15}
 td.pcell{padding-block:6px}
 .palrow{display:flex;gap:8px;flex-wrap:wrap}
@@ -776,6 +780,7 @@ async function sbRest(path,opt){
     SUM={rij:rij,hus:thus,a:ta,b:tb,pal:ps,c:sk.c,ct:ct,tw:tw,twn:sk.twn};
     markNul(document.querySelector('section[aria-labelledby="h-tot"]'));
   }
+  var herschik=null;
   function onField(e){
     var tr=e.target.closest('tr[data-hu]');if(!tr) return;
     /* Keuzevensters: enkel op 'change' verwerken (niet dubbel via 'input'). */
@@ -788,6 +793,16 @@ async function sbRest(path,opt){
     else if(e.target.classList.contains('s1k')) s.s1=e.target.value;
     else if(e.target.classList.contains('pin')) s[e.target.getAttribute('data-f')]=e.target.value;
     saveState();
+    /* Aangevinkt of uitgevinkt: na een korte pauze verhuist de HU naar 'Checked' of terug naar boven. */
+    if(e.type==='change'&&e.target.type==='checkbox'){
+      updateCounts();
+      clearTimeout(herschik);
+      herschik=setTimeout(function(){
+        herschik=null;
+        var y=window.scrollY;render();window.scrollTo(0,y);
+      },450);
+      return;
+    }
     var cls=e.target.classList.contains('st')?'st':(e.target.classList.contains('s1k')?'s1k':'');
     if(cls){
       /* Na een keuze (stillage type of bij welke S1) gaat het keuzevenster dicht en blijft niets geselecteerd. */
@@ -822,10 +837,11 @@ async function sbRest(path,opt){
   /* Welke blokken dichtgeklapt staan; blijft bewaard in deze browser. */
   var VKEY='dockcontrole-vouw',toe={};
   try{toe=JSON.parse(localStorage.getItem(VKEY)||'{}')||{}}catch(e){toe={}}
-  function toeIs(sec){return !!(sec&&toe[sec])}
+  /* 'Checked' staat standaard dicht; de andere blokken standaard open. */
+  function toeIs(sec){if(!sec) return false;return sec==='chk'?toe[sec]!==false:!!toe[sec]}
   function vouw(sec){
     if(!sec) return;
-    toe[sec]=!toe[sec];
+    toe[sec]=!toeIs(sec);
     try{localStorage.setItem(VKEY,JSON.stringify(toe))}catch(e){}
     out.querySelectorAll('tr[data-sec="'+sec+'"]').forEach(function(tr){
       if(tr.classList.contains('sub')){
@@ -960,12 +976,25 @@ async function sbRest(path,opt){
     }else{
       var stuk=lijst.filter(isPiece),rest=nestS0(lijst.filter(function(hu){return !isPiece(hu)}),parentOf);
       kind=rest.moved;
+      /* Afgevinkt = 6m of 6.5m aangevinkt, of 'gezien' bij stukgoed en S0. */
+      function gedaan(hu){var s=state[hu]||{};return (isPiece(hu)||isLoose(hu))?!!s.ok:!!(s.a||s.b)}
+      /* Een S1 met zijn S0's eronder verhuist als één blok, zodra alles in dat blok is afgevinkt. */
+      var blokken=[];
+      rest.forEach(function(hu){if(kind[hu]&&blokken.length) blokken[blokken.length-1].push(hu); else blokken.push([hu])});
+      var restOpen=[],klaar=[];
+      stuk.forEach(function(hu){if(gedaan(hu)) klaar.push(hu)});
+      stuk=stuk.filter(function(hu){return !gedaan(hu)});
+      blokken.forEach(function(b){
+        var dest=b.every(gedaan)?klaar:restOpen;
+        b.forEach(function(hu){dest.push(hu)});
+      });
       volgorde=[];
       if(stuk.length){volgorde.push({sub:stuk.length,title:'Stukgoed',sec:'stuk'});stuk.forEach(function(hu){volgorde.push({hu:hu,sec:'stuk'})})}
-      if(rest.length){
-        if(stuk.length) volgorde.push({sub:rest.length,title:'Stillages',sec:'rest'});
-        rest.forEach(function(hu){volgorde.push({hu:hu,sec:stuk.length?'rest':''})});
+      if(restOpen.length){
+        if(stuk.length) volgorde.push({sub:restOpen.length,title:'Stillages',sec:'rest'});
+        restOpen.forEach(function(hu){volgorde.push({hu:hu,sec:stuk.length?'rest':''})});
       }
+      if(klaar.length){volgorde.push({sub:klaar.length,title:'Checked',sec:'chk'});klaar.forEach(function(hu){volgorde.push({hu:hu,sec:'chk'})})}
     }
     var n=0;
     volgorde.forEach(function(item){
