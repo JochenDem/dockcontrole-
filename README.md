@@ -7,7 +7,7 @@ Pagina om de klaargezette routes aan het dok af te vinken. Eén bestand, `index.
 - S0-labels (bijpicking zonder eigen container) toewijzen aan een S1 van dezelfde klant via een tweede dropvenster; de S0 springt dan compact in onder die S1 (zonder HU-type en gewicht, code in het klein). Het vinkje **gezien** blijft.
 - Klanten met meerdere subnamen op hetzelfde adres tellen als één klant (lijst `KLANTGROEPEN` in `index.html`, opgemaakt uit de TMS-partnerlijst van 25/11/2026: o.a. GAUME, ARBO, KURO, MAAS JACOBS, PLOEG KOZIJNEN, DESCHACHT Zedelgem). Een S0 kan bij elke S1 van die klant en de samenvatting telt ze samen. Dezelfde naam in een andere gemeente blijft apart (DESCHACHT Tielt / Hoogstraten / Zedelgem, APOK-filialen).
 - Stukgoed (B- en P-types) werkt zoals de stillages: HU-type kiezen in het dropvenster en een vinkje **gezien**.
-- Het palettentotaal telt mee volgens het gekozen HU-type: P3 = Europalet, P1 = Gasket 80×80, P2/P4 = Blokpalet 120×120, B1 = dozen.
+- Het palettentotaal telt mee volgens het gekozen HU-type en het ingevulde **aantal**: P3 = Europalet, P1 = Gasket 80×80, P2/P4 = Blokpalet 120×120, B1 = dozen.
 - De dock is aanpasbaar; alles wat je aanduidt wordt automatisch teruggeschreven.
 - **Controle afgerond** waarschuwt als er nog HU's zonder keuze zijn, zet de route op afgewerkt (met tijdstip en e-mailadres) en maakt daarna de velden leeg.
 - De kolom `volledig_gekeurd` in `dock_routes` wordt `true` zodra elke HU een keuze heeft (6m, 6.5m, ?, of gezien).
@@ -15,4 +15,4 @@ Pagina om de klaargezette routes aan het dok af te vinken. Eén bestand, `index.
 Zet GitHub Pages aan op de branch `main`, map `/ (root)`.
 - Knoppen: **Openen** (geel) in de routelijst, **Controle afgerond (naar pc)** (groen) onderaan.
 - Totalen: **containers** = S1 (DEC big), S2 (DEC small), S3 (Inoutic), S7 (Euro), per type en samen (S0 telt nooit mee); **Twinson-paletten** = alle W-types, aparte telling; **paletten** = P1–P4, aparte telling. De samenvatting per klant toont HU's, containers, 6m, 6.5m, Twinson en paletten.
-- Stukgoed: per HU een veld **dozen** (een B-label kan voor meerdere dozen staan). Leeg = 1 bij B1, anders 0. Het totaal Dozen is de som van die velden.
+- Stukgoed: per HU een veld **aantal**, in de eenheid van het gekozen HU-type (bv. P3 → aantal Europaletten, B1 → aantal dozen). Leeg = 1 bij B1 en P1–P4, anders 0. De subtotalen (Europalet, Blokpalet, Gasket, Dozen, totaal paletten en paletten per klant) zijn de som van die aantallen. Naar Supabase gaat het per HU als `aantal`; `pd` bevat enkel nog het aantal dozen bij B1.
