@@ -86,6 +86,8 @@ html.printing .wrap{width:var(--pw,730px);max-width:none;margin:0;zoom:var(--ps,
   }
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   body{padding:0;background:#fff!important;overflow:hidden}
+  /* Geen schermhoogte op papier: anders duwt min-height:100vh een lege 2de pagina af. */
+  html,body{min-height:0!important;height:auto!important}
 }
 .pdfbar{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
 body{
@@ -1121,18 +1123,23 @@ async function sbRest(path,opt){
   xdEl.addEventListener('input',function(){kop.x=xdEl.value;saveKop();growXd()});
   tuEl.addEventListener('input',function(){tuEl.value=formatTU(tuEl.value);kop.t=tuEl.value;saveKop()});
 
-  /* PDF: alles op 1 A4-pagina (schaalt automatisch kleiner bij veel HU's) */
+  /* PDF: alles op 1 A4-pagina (schaalt automatisch kleiner bij veel HU's, nooit een 2de blad) */
   var root=document.documentElement,wrapEl=document.querySelector('.wrap');
   function fitPrint(){
     root.classList.add('printing');
     root.style.removeProperty('--ps');root.style.removeProperty('--pw');
     var pageH=(297-16)/25.4*96-2, pageW=(210-16)/25.4*96;
-    var h=wrapEl.offsetHeight,w=wrapEl.offsetWidth;
-    /* Past het niet op 1 blad, dan mag het over 2 bladzijden (recto verso). */
-    var sc=Math.min(1,pageW/w,pageH/h);
-    if(sc*h>pageH-1) sc=Math.min(1,pageW/w,2*pageH/h);
-    /* Marge voor rijen die niet over de paginarand mogen breken. */
-    sc=Math.floor(sc*(sc*h>pageH?94:98))/100;
+    /* Altijd op 1 A4. De pagina wordt verkleind en daarna opnieuw gemeten: bij een kleine schaal houdt Chrome een minimale lettergrootte aan,
+       waardoor de afdruk hoger uitvalt dan een gewone rekensom voorspelt. Te hoog of te breed: verder verkleinen tot alles op 1 blad past. */
+    var maxH=pageH*0.98,sc=1;
+    for(var i=0;i<10;i++){
+      root.style.setProperty('--ps',sc);
+      root.style.setProperty('--pw',Math.floor(pageW/sc)+'px');
+      var r=wrapEl.getBoundingClientRect();
+      if(r.height<=maxH&&r.width<=pageW+1) break;
+      sc=Math.floor(sc*Math.min(maxH/r.height,(pageW+1)/r.width)*100)/100;
+      if(sc<0.05) sc=0.05;
+    }
     root.style.setProperty('--ps',sc);
     root.style.setProperty('--pw',Math.floor(pageW/sc)+'px');
   }
