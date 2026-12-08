@@ -801,6 +801,11 @@ async function sbRest(path,opt){
     /* Keuzevensters: enkel op 'change' verwerken (niet dubbel via 'input'). */
     if(e.type==='input'&&e.target.tagName==='SELECT') return;
     var hu=tr.getAttribute('data-hu'),s=state[hu]||(state[hu]={});
+    /* Lengte: per HU maar één keuze (6m, 6.5m of bij W5/W6 4m). Een vakje aanvinken zet de andere in dezelfde rij uit. */
+    if(e.target.matches('input.f6,input.f65,input.f4')&&e.target.checked){
+      tr.querySelectorAll('input.f6,input.f65,input.f4').forEach(function(i){if(i!==e.target) i.checked=false});
+      s.a=false;s.b=false;s.d=false;
+    }
     if(e.target.classList.contains('st')){
       s.t=e.target.value;
       /* Ander type: de lengte die bij dat type niet bestaat, valt weg. */
