@@ -4,6 +4,7 @@ Pagina om de klaargezette routes aan het dok af te vinken. Eén bestand, `index.
 
 - De routes komen uit de tabel `dock_routes` in het Supabase-project **work-sap** (TU als sleutel). Inloggen met dezelfde work-sap-login als de andere pagina's.
 - Per HU maar één keuze: 6m, 6.5m of `?` (niet gevonden, de rij wordt oranje).
+- Bij **W5 en W6** (WPC-paletten) is de keuze **6m of 4m** in plaats van 6m of 6.5m: 6m blijft in de kolom 6m, 4m staat in de plaats van 6.5m. Het totaal 4m staat bij de lengtes en in de samenvatting per klant; naar Supabase als `d` per HU.
 - S0-labels (bijpicking zonder eigen container) toewijzen aan een S1 van dezelfde klant via een tweede dropvenster; de S0 springt dan compact in onder die S1 (zonder HU-type en gewicht, code in het klein). Het vinkje **gezien** blijft.
 - Klanten met meerdere subnamen op hetzelfde adres tellen als één klant (lijst `KLANTGROEPEN` in `index.html`, opgemaakt uit de TMS-partnerlijst van 25/11/2026: o.a. GAUME, ARBO, KURO, MAAS JACOBS, PLOEG KOZIJNEN, DESCHACHT Zedelgem). Een S0 kan bij elke S1 van die klant en de samenvatting telt ze samen. Dezelfde naam in een andere gemeente blijft apart (DESCHACHT Tielt / Hoogstraten / Zedelgem, APOK-filialen).
 - Stukgoed (B- en P-types) werkt zoals de stillages: HU-type kiezen in het dropvenster en een vinkje **gezien**.
