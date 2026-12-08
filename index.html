@@ -462,7 +462,7 @@ kbd{font-family:var(--font-mono);font-size:.8rem;padding:1px 6px;border:1px soli
       </div>
     </div>
     <div class="dock">
-      <label class="fld" for="dock"><span class="k">Dock</span><input class="big" id="dock" type="text" placeholder="–" readonly tabindex="-1"></label>
+      <label class="fld" for="dock"><span class="k">Dock</span><input class="big" id="dock" type="text" maxlength="8" placeholder="–" autocomplete="off" spellcheck="false" title="Dock uit de data; pas aan als de lading op een ander dock staat"></label>
       <label class="fld" for="tu"><span class="k">TU</span><input class="big" id="tu" type="text" placeholder="–" readonly tabindex="-1"></label>
     </div>
     <div class="row between syncbar noprint">
@@ -1094,9 +1094,21 @@ async function sbRest(path,opt){
     return v.length>2?v.slice(0,2)+'/'+v.slice(2):v;
   }
   var tuEl=$('tu');
-  dockEl.value=kop.d||'';
+  /* Dock: standaard zoals in de data (dock_routes), zelf aan te passen als de lading op een ander dock staat.
+     De aanpassing hoort bij de geopende route en wordt mee bewaard in dock_routes. */
+  dockEl.value='';
   tuEl.value=kop.t||'';
-  dockEl.addEventListener('input',function(){kop.d=dockEl.value.trim();saveKop()});
+  dockEl.addEventListener('input',function(){
+    if(!ROW){dockEl.value='';info('Open eerst een route.','err');return}
+    var v=dockEl.value.trim().toUpperCase();
+    ROW.dock=v;
+    LIJST.forEach(function(x){if(x.tu===ROW.tu) x.dock=v});
+    bewaarStraks();
+  });
+  dockEl.addEventListener('change',function(){
+    dockEl.value=dockEl.value.trim().toUpperCase();
+    if(ROW) toonLijst();
+  });
   /* Crossdock: stillage type, lengtes en paletten, naast het vrije tekstvak. */
   var XF=[['x6','6m'],['x65','6.5m'],['xpe','Europalet 80×120'],['xpb','Blokpalet 120×120'],['xpg','Gasket 80×80'],['xpd','Dozen']];
   var xdrow=$('xdrow');
@@ -1349,7 +1361,7 @@ async function sbRest(path,opt){
     if(bezig){opnieuw=true;return false}
     bezig=true;
     var tu=ROW.tu;
-    var body={hus:huLijst(),crossdock:{t:kop.xt||'',a:kop.x6||'',b:kop.x65||'',pe:kop.xpe||'',pb:kop.xpb||'',pg:kop.xpg||'',pd:kop.xpd||'',tekst:kop.x||''}};
+    var body={dock:(ROW.dock||'').trim()||null,hus:huLijst(),crossdock:{t:kop.xt||'',a:kop.x6||'',b:kop.x65||'',pe:kop.xpe||'',pb:kop.xpb||'',pg:kop.xpg||'',pd:kop.xpd||'',tekst:kop.x||''}};
     if(extra) for(var k in extra) body[k]=extra[k];
     try{
       await sbRest('dock_routes?tu=eq.'+encodeURIComponent(tu),{method:'PATCH',headers:{Prefer:'return=minimal'},body:body});
