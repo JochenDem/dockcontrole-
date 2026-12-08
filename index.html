@@ -1164,19 +1164,19 @@ async function sbRest(path,opt){
     var d=dockEl.value.trim(),t=tuEl.value.trim();
     $('sumkop').innerHTML='<span><span class="k">Dock</span> <b>'+esc(d||'–')+'</b></span>'
       +'<span><span class="k">TU</span> <b>'+esc(t||'–')+'</b></span>';
-    var h='<table><thead><tr><th>Klant</th><th class="num">HU\'s</th><th class="num">Containers</th><th class="num">4m</th><th class="num">6m</th><th class="num">6.5m</th><th class="num">Twinson</th><th class="num">Paletten</th></tr></thead><tbody>';
+    var h='<table><thead><tr><th>Klant</th><th class="num">Containers</th><th class="num">4m</th><th class="num">6m</th><th class="num">6.5m</th><th class="num">Twinson</th><th class="num">Paletten</th></tr></thead><tbody>';
     SUM.rij.forEach(function(r){
-      h+='<tr><td class="kl">'+esc(r.naam)+'</td><td class="num">'+r.n+'</td><td class="num">'+(r.c||0)+'</td><td class="num">'+(r.d||0)+'</td><td class="num">'+r.a+'</td><td class="num">'+r.b+'</td><td class="num">'+(r.w||0)+'</td><td class="num">'+(r.p||0)+'</td></tr>';
+      h+='<tr><td class="kl">'+esc(r.naam)+'</td><td class="num">'+(r.c||0)+'</td><td class="num">'+(r.d||0)+'</td><td class="num">'+r.a+'</td><td class="num">'+r.b+'</td><td class="num">'+(r.w||0)+'</td><td class="num">'+(r.p||0)+'</td></tr>';
     });
-    /* Crossdock telt mee zodra er iets is ingevuld. */
+    /* Samenvatting zonder HU-aantallen: enkel containers en paletten zijn relevant. Crossdock telt mee zodra er iets is ingevuld. */
     function xn(k){var v=parseInt(kop[k],10);return isNaN(v)||v<0?0:v}
     var xa=xn('x6'),xb=xn('x65'),xp={pe:xn('xpe'),pb:xn('xpb'),pg:xn('xpg'),pd:xn('xpd')};
     var xTot=xa+xb,xPal=xp.pe+xp.pb+xp.pg+xp.pd;
     if(xTot||xPal){
-      h+='<tr class="xd"><td class="kl">Crossdock</td><td class="num">'+xTot+'</td><td class="num">'+xTot+'</td><td class="num">0</td><td class="num">'+xa+'</td><td class="num">'+xb+'</td><td class="num">0</td><td class="num">'+(xp.pe+xp.pb+xp.pg)+'</td></tr>';
+      h+='<tr class="xd"><td class="kl">Crossdock</td><td class="num">'+xTot+'</td><td class="num">0</td><td class="num">'+xa+'</td><td class="num">'+xb+'</td><td class="num">0</td><td class="num">'+(xp.pe+xp.pb+xp.pg)+'</td></tr>';
     }
     var rw=0,rp=0;SUM.rij.forEach(function(r){rw+=r.w||0;rp+=r.p||0});
-    h+='<tr class="tot"><td class="kl">Totaal</td><td class="num">'+(SUM.hus+xTot)+'</td><td class="num geel">'+(SUM.c+xTot)+'</td><td class="num">'+(SUM.d||0)+'</td><td class="num">'+(SUM.a+xa)+'</td><td class="num">'+(SUM.b+xb)+'</td><td class="num">'+rw+'</td><td class="num geel">'+(rp+xp.pe+xp.pb+xp.pg)+'</td></tr>';
+    h+='<tr class="tot"><td class="kl">Totaal</td><td class="num geel">'+(SUM.c+xTot)+'</td><td class="num">'+(SUM.d||0)+'</td><td class="num">'+(SUM.a+xa)+'</td><td class="num">'+(SUM.b+xb)+'</td><td class="num">'+rw+'</td><td class="num geel">'+(rp+xp.pe+xp.pb+xp.pg)+'</td></tr>';
     $('sumtab').innerHTML=h+'</tbody></table>';
     var ch='';
     CONT.forEach(function(t){ch+='<div class="sum" data-t="'+t+'"><span class="k">'+esc(t+' · '+CLAB[t])+'</span><span class="v3">'+(SUM.ct[t]||0)+'</span></div>'});
