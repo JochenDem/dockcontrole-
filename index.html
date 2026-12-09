@@ -438,6 +438,14 @@ html.printing #opmsec.leeg,html.onlysum #opmsec.leeg{display:none!important}
 html.printing .fotos img{height:auto;max-height:55mm;max-width:85mm}
 html.printing .fotos .weg,html.printing .fotobar{display:none!important}
 html.printing section[aria-labelledby="h-opm"]{break-inside:avoid;page-break-inside:avoid}
+
+/* Opmerkingen uit Transportplanning in een klapvenster, standaard open. */
+.tpopm details.tpd>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;font-weight:600}
+.tpopm details.tpd>summary::-webkit-details-marker{display:none}
+.tpopm details.tpd>summary::before{content:'';width:0;height:0;border-left:7px solid currentColor;border-top:5px solid transparent;border-bottom:5px solid transparent;transform:rotate(90deg);transition:transform .12s}
+.tpopm details.tpd:not([open])>summary::before{transform:rotate(0deg)}
+.tpopm details.tpd>summary .tpn{background:#fde047;color:#1a1a1a;font-family:var(--font-mono);font-size:.72rem;padding:0 7px;border-radius:3px}
+.tpopm details.tpd .tpbody{display:flex;flex-direction:column;gap:5px;margin-top:6px}
 </style>
 
 </head>
@@ -1317,7 +1325,10 @@ async function sbRest(path,opt){
   /* ---- 5. Opmerkingen: opmerking van de pc + foto's ----
      Foto's gaan mee in dock_routes.crossdock.fotos als kleine JPEG (langste zijde 800 px, kwaliteit 0,6),
      de opmerking van de pc (crossdock.opmerking) wordt enkel getoond en ongewijzigd teruggeschreven. */
-  var FOTOS=[],OPMPC='',FOTOMAX=3,TPOPM=[],TPUUR='',TPDAG='';
+  var FOTOS=[],OPMPC='',FOTOMAX=3,TPOPM=[],TPUUR='',TPDAG='',TPOPEN={k:'',open:true,print:false};
+  document.addEventListener('toggle',function(e){var d=e.target;if(d&&d.classList&&d.classList.contains('tpd')&&d.closest('#tpopm')&&!TPOPEN.print) TPOPEN.open=d.open},true);
+  window.addEventListener('beforeprint',function(){TPOPEN.print=true;toonOpm()});
+  window.addEventListener('afterprint',function(){TPOPEN.print=false;toonOpm()});
   /* Gele opmerkingen uit Transportplanning (mail + transportagenda), per TU in de tabel dock_opmerkingen. */
   async function haalTpOpm(){
     if(!ROW){TPOPM=[];TPUUR='';TPDAG='';return}
@@ -1331,14 +1342,18 @@ async function sbRest(path,opt){
   document.addEventListener('visibilitychange',function(){if(ROW&&!document.hidden) haalTpOpm()});
   function toonOpm(){
     var tp=(ROW?TPOPM:[]).filter(function(x){return x&&String(x.tekst||'').trim()});
-    $('tpopm').innerHTML=tp.length?'<span class="lbl">Uit Transportplanning</span>'+tp.map(function(x){
+    if(TPOPEN.k!==(ROW?ROW.tu:'')) TPOPEN={k:(ROW?ROW.tu:''),open:true,print:TPOPEN.print};
+    var regels=tp.map(function(x){
       var b=String(x.bron||'').toLowerCase();
       b=b==='agenda'?'Agenda':(b==='mail'?(x.zeker===false?'Mail (?)':'Mail'):(b||'Opm.'));
       return '<div class="tpl"><span class="bron">'+esc(b)+'</span><span><span class="hl">'+esc(x.tekst)+'</span>'
         +(x.onderwerp||x.uur?' <small>'+esc([x.onderwerp,x.uur].filter(Boolean).join(' · '))+'</small>':'')+'</span></div>';
-    }).join(''):'';
+    }).join('');
+    var kopTxt='<summary>Uit Transportplanning <span class="tpn">'+tp.length+'</span></summary><div class="tpbody">'+regels+'</div></details>';
+    /* klapvenster: standaard open; op papier altijd open */
+    $('tpopm').innerHTML=tp.length?'<details class="tpd"'+(TPOPEN.open||TPOPEN.print?' open':'')+'>'+kopTxt:'';
     $('tpopm').hidden=!tp.length;
-    $('tpopm5').innerHTML=$('tpopm').innerHTML;$('tpopm5').hidden=!tp.length;
+    $('tpopm5').innerHTML=tp.length?'<details class="tpd" open>'+kopTxt:'';$('tpopm5').hidden=!tp.length;
     $('luur').textContent=(ROW&&TPUUR)||'–';
     var dg=/^(\d{4})-(\d{2})-(\d{2})$/.exec((ROW&&TPDAG)||'');
     $('luurdag').textContent=dg?new Date(+dg[1],+dg[2]-1,+dg[3]).toLocaleDateString('nl-BE',{weekday:'short',day:'numeric',month:'short'}):'';
