@@ -457,6 +457,16 @@ html.printing #tpopm,html.printing #tpopm5,html.onlysum #tpopm5,#tpopm5{display:
 html.printing #xdopm3:not([hidden]){display:block!important}
 html.printing section[aria-labelledby="h-xd"]{display:none!important}
 #cxdbox[hidden]{display:none!important}
+/* Vrije opmerking van de controle (telefoon) */
+#opmc{min-height:80px}
+.opmcprint{display:none;white-space:pre-wrap;line-height:1.45;border:1px solid #999;border-radius:5px;padding:6px 10px}
+html.printing #opmc,html.printing label[for="opmc"]{display:none!important}
+html.printing .opmcprint:not([hidden]){display:block}
+/* Totalen en Crossdock in een klapvenster (standaard open; op papier altijd open) */
+section.vouwsec .vh{cursor:pointer;display:inline-flex;align-items:center;gap:10px;user-select:none}
+section.vouwsec.dicht .vh .pijl{transform:rotate(0deg)}
+@media screen{html:not(.printing) section.vouwsec.dicht>:not(:first-child){display:none!important}}
+html.printing section.vouwsec .vh .pijl{display:none}
 </style>
 
 </head>
@@ -572,6 +582,9 @@ html.printing section[aria-labelledby="h-xd"]{display:none!important}
     <h2 id="h-opm">5. Opmerkingen</h2>
     <div class="tpopm" id="tpopm5" hidden></div>
     <div class="opmpc" id="opmpc" hidden></div>
+    <label class="lbl" for="opmc">Opmerking controle</label>
+    <textarea id="opmc" class="xd" spellcheck="true" placeholder="Vrij in te vullen. Gaat mee naar de pc."></textarea>
+    <div class="opmcprint" id="opmcprint" hidden></div>
     <div class="fotobar noprint">
       <label class="fotoknop" id="fotoknop">&#128247; Foto nemen<input type="file" id="fotoin" accept="image/*" capture="environment"></label>
       <span class="hint" id="fotoinfo">Max. 3 foto's, worden verkleind meegestuurd naar de pc.</span>
@@ -1357,6 +1370,8 @@ async function sbRest(path,opt){
   /* ---- 5. Opmerkingen: opmerking van de pc + foto's ----
      Foto's gaan mee in dock_routes.crossdock.fotos als kleine JPEG (langste zijde 800 px, kwaliteit 0,6),
      de opmerking van de pc (crossdock.opmerking) wordt enkel getoond en ongewijzigd teruggeschreven. */
+  var OPMC='',opmcEl=$('opmc');
+  function growOpmc(){opmcEl.style.height='auto';opmcEl.style.height=Math.max(80,opmcEl.scrollHeight)+'px'}
   var FOTOS=[],OPMPC='',FOTOMAX=3,TPOPM=[],TPUUR='',TPDAG='',TPOPEN={k:'',open:true,print:false};
   document.addEventListener('toggle',function(e){var d=e.target;if(d&&d.classList&&d.classList.contains('tpd')&&d.closest('#tpopm')&&!TPOPEN.print) TPOPEN.open=d.open},true);
   window.addEventListener('beforeprint',function(){TPOPEN.print=true;toonOpm()});
@@ -1399,7 +1414,10 @@ async function sbRest(path,opt){
     }).join('');
     $('fotoknop').classList.toggle('vol',FOTOS.length>=FOTOMAX||!ROW);
     $('fotoinfo').textContent=!ROW?'Open eerst een route.':(FOTOS.length>=FOTOMAX?'Maximum 3 foto\'s bereikt.':'Max. 3 foto\'s, worden verkleind meegestuurd naar de pc.');
-    $('opmsec').classList.toggle('leeg',!OPMPC&&!FOTOS.length);
+    opmcEl.disabled=!ROW;
+    if(document.activeElement!==opmcEl&&opmcEl.value!==OPMC){opmcEl.value=OPMC;growOpmc()}
+    $('opmcprint').textContent=OPMC;$('opmcprint').hidden=!OPMC.trim();
+    $('opmsec').classList.toggle('leeg',!OPMPC&&!FOTOS.length&&!OPMC.trim());
   }
   function verklein(file){
     return new Promise(function(ok,nok){
@@ -1439,6 +1457,7 @@ async function sbRest(path,opt){
     var x=$('xd');x.value=kop.x;x.style.height='';growXd();
     FOTOS=Array.isArray(c.fotos)?c.fotos.filter(function(f){return f&&f.d}):[];
     OPMPC=String(c.opmerking||'');
+    OPMC=String(c.opmcontrole||'');opmcEl.value=OPMC;growOpmc();
     TPOPM=[];TPUUR='';TPDAG='';haalTpOpm();
     tuEl.value=r.tu;
     knopKlaar(r.status==='klaar');
@@ -1470,7 +1489,7 @@ async function sbRest(path,opt){
     kop.xt='';['x6','x65','xpe','xpb','xpg','xpd'].forEach(function(k){kop[k]=''});kop.x='';
     saveKop();fillXdrow();
     var x=$('xd');x.value='';x.style.height='';
-    FOTOS=[];toonOpm();
+    FOTOS=[];OPMC='';opmcEl.value='';toonOpm();
     render();
     knopKlaar(false);
     bewaar();
@@ -1483,7 +1502,7 @@ async function sbRest(path,opt){
     kop.xt='';['x6','x65','xpe','xpb','xpg','xpd'].forEach(function(k){kop[k]=''});kop.x='';
     saveKop();fillXdrow();
     var x=$('xd');x.value='';x.style.height='';
-    FOTOS=[];OPMPC='';
+    FOTOS=[];OPMPC='';OPMC='';opmcEl.value='';
     render();toonOpm();info('');toonLijst();
   });
 
@@ -1508,7 +1527,7 @@ async function sbRest(path,opt){
     if(bezig){opnieuw=true;return false}
     bezig=true;
     var tu=ROW.tu;
-    var body={dock:(ROW.dock||'').trim()||null,hus:huLijst(),crossdock:{t:kop.xt||'',a:kop.x6||'',b:kop.x65||'',pe:kop.xpe||'',pb:kop.xpb||'',pg:kop.xpg||'',pd:kop.xpd||'',tekst:kop.x||'',opmerking:OPMPC,fotos:FOTOS}};
+    var body={dock:(ROW.dock||'').trim()||null,hus:huLijst(),crossdock:{t:kop.xt||'',a:kop.x6||'',b:kop.x65||'',pe:kop.xpe||'',pb:kop.xpb||'',pg:kop.xpg||'',pd:kop.xpd||'',tekst:kop.x||'',opmerking:OPMPC,opmcontrole:OPMC,fotos:FOTOS}};
     if(extra) for(var k in extra) body[k]=extra[k];
     try{
       await sbRest('dock_routes?tu=eq.'+encodeURIComponent(tu),{method:'PATCH',headers:{Prefer:'return=minimal'},body:body});
@@ -1585,10 +1604,24 @@ async function sbRest(path,opt){
   $('lgPw').addEventListener('keydown',function(e){if(e.key==='Enter')$('lgBtn').click()});
   $('lgOut').addEventListener('click',async function(){
     await sbLogout();dbToon();
-    LIJST=[];ROW=null;state={};saveState();knopKlaar(false);FOTOS=[];OPMPC='';render();toonOpm();
+    LIJST=[];ROW=null;state={};saveState();knopKlaar(false);FOTOS=[];OPMPC='';OPMC='';opmcEl.value='';render();toonOpm();
     routes.innerHTML='<div class="empty">Log in om de routes te zien.</div>';
   });
 
+  opmcEl.addEventListener('input',function(){if(!ROW) return;OPMC=opmcEl.value;growOpmc();toonOpm();bewaarStraks()});
+  /* 3. Totalen en 4. Crossdock: klapvenster, standaard open; de keuze blijft bewaard in deze browser. */
+  [['tot','h-tot'],['xd','h-xd']].forEach(function(x){
+    var h=$(x[1]);if(!h) return;
+    var sec=h.closest('section'),key='sec-'+x[0];
+    sec.classList.add('vouwsec');
+    h.innerHTML='<span class="vh" role="button" tabindex="0" aria-expanded="true"><span class="pijl"></span>'+h.innerHTML+'</span>';
+    var vh=h.querySelector('.vh');
+    function zet(d){sec.classList.toggle('dicht',d);vh.setAttribute('aria-expanded',d?'false':'true')}
+    zet(toeIs(key));
+    function wissel(){toe[key]=!toeIs(key);try{localStorage.setItem(VKEY,JSON.stringify(toe))}catch(e){}zet(toe[key])}
+    vh.addEventListener('click',wissel);
+    vh.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();wissel()}});
+  });
   if(dbToon()) haalLijst();
   render();toonOpm();
 
