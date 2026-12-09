@@ -414,6 +414,11 @@ kbd{font-family:var(--font-mono);font-size:.8rem;padding:1px 6px;border:1px soli
 /* 5. Opmerkingen: opmerking van de pc (alleen lezen) + foto's (lage resolutie, max 3). */
 .opmpc{border:1px solid var(--line);border-left:4px solid #e0b400;border-radius:5px;padding:8px 12px;background:var(--bg);white-space:pre-wrap;line-height:1.45}
 .opmpc .lbl{display:block;margin-bottom:2px}
+.tpopm{display:flex;flex-direction:column;gap:5px;border:1px solid var(--line);border-left:4px solid #e0b400;border-radius:5px;padding:8px 12px;background:var(--bg)}
+.tpopm .tpl{display:flex;gap:10px;align-items:baseline;line-height:1.45}
+.tpopm .bron{flex:0 0 54px;font-size:.68rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600}
+.tpopm .hl{background:#fde047;color:#1a1a1a;font-weight:600;padding:0 3px;border-radius:3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.tpopm small{color:var(--muted);font-size:.75rem}
 .fotobar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 label.fotoknop{display:inline-flex;align-items:center;gap:8px;font-weight:600;padding:10px 16px;border-radius:5px;cursor:pointer;background:#d6e7f7;border:1.5px solid #8fb9de;color:#10385c}
 label.fotoknop input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
@@ -536,6 +541,7 @@ html.printing section[aria-labelledby="h-opm"]{break-inside:avoid;page-break-ins
 
   <section class="panel leeg" id="opmsec" aria-labelledby="h-opm">
     <h2 id="h-opm">5. Opmerkingen</h2>
+    <div class="tpopm" id="tpopm" hidden></div>
     <div class="opmpc" id="opmpc" hidden></div>
     <div class="fotobar noprint">
       <label class="fotoknop" id="fotoknop">&#128247; Foto nemen<input type="file" id="fotoin" accept="image/*" capture="environment"></label>
@@ -1301,8 +1307,27 @@ async function sbRest(path,opt){
   /* ---- 5. Opmerkingen: opmerking van de pc + foto's ----
      Foto's gaan mee in dock_routes.crossdock.fotos als kleine JPEG (langste zijde 800 px, kwaliteit 0,6),
      de opmerking van de pc (crossdock.opmerking) wordt enkel getoond en ongewijzigd teruggeschreven. */
-  var FOTOS=[],OPMPC='',FOTOMAX=3;
+  var FOTOS=[],OPMPC='',FOTOMAX=3,TPOPM=[];
+  /* Gele opmerkingen uit Transportplanning (mail + transportagenda), per TU in de tabel dock_opmerkingen. */
+  async function haalTpOpm(){
+    if(!ROW){TPOPM=[];return}
+    var tu=ROW.tu;
+    try{
+      var r=await sbRest('dock_opmerkingen?tu=eq.'+encodeURIComponent(tu)+'&select=opmerkingen');
+      if(ROW&&ROW.tu===tu){TPOPM=(r&&r[0]&&Array.isArray(r[0].opmerkingen))?r[0].opmerkingen:[];toonOpm()}
+    }catch(e){}
+  }
+  setInterval(function(){if(ROW&&!document.hidden) haalTpOpm()},60000);
+  document.addEventListener('visibilitychange',function(){if(ROW&&!document.hidden) haalTpOpm()});
   function toonOpm(){
+    var tp=(ROW?TPOPM:[]).filter(function(x){return x&&String(x.tekst||'').trim()});
+    $('tpopm').innerHTML=tp.length?'<span class="lbl">Uit Transportplanning</span>'+tp.map(function(x){
+      var b=String(x.bron||'').toLowerCase();
+      b=b==='agenda'?'Agenda':(b==='mail'?(x.zeker===false?'Mail (?)':'Mail'):(b||'Opm.'));
+      return '<div class="tpl"><span class="bron">'+esc(b)+'</span><span><span class="hl">'+esc(x.tekst)+'</span>'
+        +(x.onderwerp||x.uur?' <small>'+esc([x.onderwerp,x.uur].filter(Boolean).join(' · '))+'</small>':'')+'</span></div>';
+    }).join(''):'';
+    $('tpopm').hidden=!tp.length;
     var pc=$('opmpc');
     pc.innerHTML=OPMPC?'<span class="lbl">Opmerking van de pc</span>'+esc(OPMPC):'';
     pc.hidden=!OPMPC;
@@ -1313,7 +1338,7 @@ async function sbRest(path,opt){
     }).join('');
     $('fotoknop').classList.toggle('vol',FOTOS.length>=FOTOMAX||!ROW);
     $('fotoinfo').textContent=!ROW?'Open eerst een route.':(FOTOS.length>=FOTOMAX?'Maximum 3 foto\'s bereikt.':'Max. 3 foto\'s, worden verkleind meegestuurd naar de pc.');
-    $('opmsec').classList.toggle('leeg',!OPMPC&&!FOTOS.length);
+    $('opmsec').classList.toggle('leeg',!OPMPC&&!FOTOS.length&&!tp.length);
   }
   function verklein(file){
     return new Promise(function(ok,nok){
@@ -1353,6 +1378,7 @@ async function sbRest(path,opt){
     var x=$('xd');x.value=kop.x;x.style.height='';growXd();
     FOTOS=Array.isArray(c.fotos)?c.fotos.filter(function(f){return f&&f.d}):[];
     OPMPC=String(c.opmerking||'');
+    TPOPM=[];haalTpOpm();
     tuEl.value=r.tu;
     knopKlaar(r.status==='klaar');
     render();toonOpm();
