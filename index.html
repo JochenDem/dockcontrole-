@@ -419,6 +419,12 @@ kbd{font-family:var(--font-mono);font-size:.8rem;padding:1px 6px;border:1px soli
 .tpopm .bron{flex:0 0 54px;font-size:.68rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600}
 .tpopm .hl{background:#fde047;color:#1a1a1a;font-weight:600;padding:0 3px;border-radius:3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .tpopm small{color:var(--muted);font-size:.75rem}
+.dock .luur{display:flex;flex-direction:column;gap:2px}
+.dock .luur .v{font-family:var(--font-display);font-weight:700;font-size:2.4rem;line-height:1.1;letter-spacing:.02em;padding:0 4px;min-width:5rem;border-bottom:2px solid transparent}
+.dock .luur small{font-size:inherit;color:var(--accent);font-weight:600;letter-spacing:.03em;white-space:nowrap;margin-left:4px}
+#tpopm5{display:none!important}
+html.onlysum #tpopm5:not([hidden]){display:flex!important}
+html.printing .tpopm{background:#fff;border-color:#999;border-left-color:#e0b400}
 .fotobar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 label.fotoknop{display:inline-flex;align-items:center;gap:8px;font-weight:600;padding:10px 16px;border-radius:5px;cursor:pointer;background:#d6e7f7;border:1.5px solid #8fb9de;color:#10385c}
 label.fotoknop input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
@@ -485,7 +491,9 @@ html.printing section[aria-labelledby="h-opm"]{break-inside:avoid;page-break-ins
     <div class="dock">
       <label class="fld" for="dock"><span class="k">Dock</span><input class="big" id="dock" type="text" maxlength="8" placeholder="–" autocomplete="off" spellcheck="false" title="Dock uit de data; pas aan als de lading op een ander dock staat"></label>
       <label class="fld" for="tu"><span class="k">TU</span><input class="big" id="tu" type="text" placeholder="–" readonly tabindex="-1"></label>
+      <div class="luur" title="Laaduur volgens de transportagenda (via Transportplanning)"><span class="k">Laaduur <small id="luurdag"></small></span><span class="v" id="luur">–</span></div>
     </div>
+    <div class="tpopm" id="tpopm" hidden></div>
     <div class="row between syncbar noprint">
       <div class="row">
         <button type="button" class="geel" id="klaar">Controle afgerond <span class="bsub">(naar pc)</span></button>
@@ -541,7 +549,7 @@ html.printing section[aria-labelledby="h-opm"]{break-inside:avoid;page-break-ins
 
   <section class="panel leeg" id="opmsec" aria-labelledby="h-opm">
     <h2 id="h-opm">5. Opmerkingen</h2>
-    <div class="tpopm" id="tpopm" hidden></div>
+    <div class="tpopm" id="tpopm5" hidden></div>
     <div class="opmpc" id="opmpc" hidden></div>
     <div class="fotobar noprint">
       <label class="fotoknop" id="fotoknop">&#128247; Foto nemen<input type="file" id="fotoin" accept="image/*" capture="environment"></label>
@@ -1050,9 +1058,10 @@ async function sbRest(path,opt){
       });
       volgorde=[];
       if(stuk.length){volgorde.push({sub:stuk.length,title:'Stukgoed',sec:'stuk'});stuk.forEach(function(hu){volgorde.push({hu:hu,sec:'stuk'})})}
+      /* Containers (stillages e.a.) staan, net als het stukgoed, altijd in een eigen klapvenster. */
       if(restOpen.length){
-        if(stuk.length) volgorde.push({sub:restOpen.length,title:'Stillages',sec:'rest'});
-        restOpen.forEach(function(hu){volgorde.push({hu:hu,sec:stuk.length?'rest':''})});
+        volgorde.push({sub:restOpen.length,title:'Containers',sec:'rest'});
+        restOpen.forEach(function(hu){volgorde.push({hu:hu,sec:'rest'})});
       }
       if(klaar.length){volgorde.push({sub:klaar.length,title:'Checked',sec:'chk'});klaar.forEach(function(hu){volgorde.push({hu:hu,sec:'chk'})})}
     }
@@ -1195,7 +1204,8 @@ async function sbRest(path,opt){
   function buildSum(){
     var d=dockEl.value.trim(),t=tuEl.value.trim();
     $('sumkop').innerHTML='<span><span class="k">Dock</span> <b>'+esc(d||'–')+'</b></span>'
-      +'<span><span class="k">TU</span> <b>'+esc(t||'–')+'</b></span>';
+      +'<span><span class="k">TU</span> <b>'+esc(t||'–')+'</b></span>'
+      +($('luur').textContent!=='–'?'<span><span class="k">Laaduur</span> <b>'+esc($('luur').textContent)+'</b> '+esc($('luurdag').textContent)+'</span>':'');
     var h='<table><thead><tr><th>Klant</th><th class="num">Containers</th><th class="num">4m</th><th class="num">6m</th><th class="num">6.5m</th><th class="num">Twinson</th><th class="num">Paletten</th></tr></thead><tbody>';
     SUM.rij.forEach(function(r){
       h+='<tr><td class="kl">'+esc(r.naam)+'</td><td class="num">'+(r.c||0)+'</td><td class="num">'+(r.d||0)+'</td><td class="num">'+r.a+'</td><td class="num">'+r.b+'</td><td class="num">'+(r.w||0)+'</td><td class="num">'+(r.p||0)+'</td></tr>';
@@ -1307,14 +1317,14 @@ async function sbRest(path,opt){
   /* ---- 5. Opmerkingen: opmerking van de pc + foto's ----
      Foto's gaan mee in dock_routes.crossdock.fotos als kleine JPEG (langste zijde 800 px, kwaliteit 0,6),
      de opmerking van de pc (crossdock.opmerking) wordt enkel getoond en ongewijzigd teruggeschreven. */
-  var FOTOS=[],OPMPC='',FOTOMAX=3,TPOPM=[];
+  var FOTOS=[],OPMPC='',FOTOMAX=3,TPOPM=[],TPUUR='',TPDAG='';
   /* Gele opmerkingen uit Transportplanning (mail + transportagenda), per TU in de tabel dock_opmerkingen. */
   async function haalTpOpm(){
-    if(!ROW){TPOPM=[];return}
+    if(!ROW){TPOPM=[];TPUUR='';TPDAG='';return}
     var tu=ROW.tu;
     try{
-      var r=await sbRest('dock_opmerkingen?tu=eq.'+encodeURIComponent(tu)+'&select=opmerkingen');
-      if(ROW&&ROW.tu===tu){TPOPM=(r&&r[0]&&Array.isArray(r[0].opmerkingen))?r[0].opmerkingen:[];toonOpm()}
+      var r=await sbRest('dock_opmerkingen?tu=eq.'+encodeURIComponent(tu)+'&select=opmerkingen,laaduur,laaddag');
+      if(ROW&&ROW.tu===tu){var r0=(r&&r[0])||{};TPOPM=Array.isArray(r0.opmerkingen)?r0.opmerkingen:[];TPUUR=r0.laaduur||'';TPDAG=r0.laaddag||'';toonOpm()}
     }catch(e){}
   }
   setInterval(function(){if(ROW&&!document.hidden) haalTpOpm()},60000);
@@ -1328,6 +1338,10 @@ async function sbRest(path,opt){
         +(x.onderwerp||x.uur?' <small>'+esc([x.onderwerp,x.uur].filter(Boolean).join(' · '))+'</small>':'')+'</span></div>';
     }).join(''):'';
     $('tpopm').hidden=!tp.length;
+    $('tpopm5').innerHTML=$('tpopm').innerHTML;$('tpopm5').hidden=!tp.length;
+    $('luur').textContent=(ROW&&TPUUR)||'–';
+    var dg=/^(\d{4})-(\d{2})-(\d{2})$/.exec((ROW&&TPDAG)||'');
+    $('luurdag').textContent=dg?new Date(+dg[1],+dg[2]-1,+dg[3]).toLocaleDateString('nl-BE',{weekday:'short',day:'numeric',month:'short'}):'';
     var pc=$('opmpc');
     pc.innerHTML=OPMPC?'<span class="lbl">Opmerking van de pc</span>'+esc(OPMPC):'';
     pc.hidden=!OPMPC;
@@ -1378,7 +1392,7 @@ async function sbRest(path,opt){
     var x=$('xd');x.value=kop.x;x.style.height='';growXd();
     FOTOS=Array.isArray(c.fotos)?c.fotos.filter(function(f){return f&&f.d}):[];
     OPMPC=String(c.opmerking||'');
-    TPOPM=[];haalTpOpm();
+    TPOPM=[];TPUUR='';TPDAG='';haalTpOpm();
     tuEl.value=r.tu;
     knopKlaar(r.status==='klaar');
     render();toonOpm();
