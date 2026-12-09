@@ -450,6 +450,13 @@ html.printing section[aria-labelledby="h-opm"]{break-inside:avoid;page-break-ins
 /* Opmerkingen uit Transportplanning enkel op het scherm, niet op de afdruk. */
 html.printing #tpopm,html.printing #tpopm5,html.onlysum #tpopm5,#tpopm5{display:none!important}
 @media print{#tpopm,#tpopm5{display:none!important}}
+/* Crossdock bij de totalen: containers tellen mee; de crossdock-opmerking staat op de afdruk onder de totalen. */
+.xdopm{border:1px solid #e3b56b;border-left:5px solid #d07a00;border-radius:5px;padding:6px 10px;background:#fff7ea;white-space:pre-wrap;line-height:1.4;color:#000}
+.xdopm b{font-family:var(--font-display);text-transform:uppercase;letter-spacing:.05em;margin-right:8px}
+#xdopm3{display:none!important}
+html.printing #xdopm3:not([hidden]){display:block!important}
+html.printing section[aria-labelledby="h-xd"]{display:none!important}
+#cxdbox[hidden]{display:none!important}
 </style>
 
 </head>
@@ -531,6 +538,7 @@ html.printing #tpopm,html.printing #tpopm5,html.onlysum #tpopm5,#tpopm5{display:
       <div class="sum" data-t="S2"><span class="k">S2 · DEC small</span><span class="v3" id="cS2">–</span></div>
       <div class="sum" data-t="S3"><span class="k">S3 · Inoutic</span><span class="v3" id="cS3">–</span></div>
       <div class="sum" data-t="S7"><span class="k">S7 · Euro</span><span class="v3" id="cS7">–</span></div>
+      <div class="sum" data-t="xd" id="cxdbox" hidden><span class="k">Crossdock</span><span class="v3" id="cxd">0</span></div>
       <div class="sum end"><span class="k">Totaal containers</span><span class="v3" id="s1n">–</span></div>
     </div>
     <div class="sums sums2 band len">
@@ -550,6 +558,7 @@ html.printing #tpopm,html.printing #tpopm5,html.onlysum #tpopm5,#tpopm5{display:
       <div class="sum" data-t="pd"><span class="k">Dozen</span><span class="v3" id="tpd">0</span></div>
       <div class="sum end"><span class="k">Totaal paletten</span><span class="v3" id="tpt">0</span></div>
     </div>
+    <div class="xdopm" id="xdopm3" hidden></div>
   </section>
 
   <section class="panel" aria-labelledby="h-xd">
@@ -576,6 +585,7 @@ html.printing #tpopm,html.printing #tpopm5,html.onlysum #tpopm5,#tpopm5{display:
     <div class="sums sums2 band cont" id="sumcont"></div>
     <div class="sums sums2 band tw" id="sumtw"></div>
     <div class="sums sums2 band pal" id="sumpal"></div>
+    <div class="xdopm" id="xdopmsum" hidden></div>
   </section>
 </div>
 
@@ -809,6 +819,18 @@ async function sbRest(path,opt){
     $('twsums').hidden=!b.n;
     return {c:tot,ct:ct,tw:tw,twn:b.n};
   }
+  function xdCijfers(){
+    var k=(typeof kop==='object'&&kop)||{};
+    function xn(f){var v=parseInt(k[f],10);return isNaN(v)||v<0?0:v}
+    var a=xn('x6'),b=xn('x65'),p={pe:xn('xpe'),pb:xn('xpb'),pg:xn('xpg'),pd:xn('xpd')};
+    return {a:a,b:b,tot:a+b,p:p,pal:p.pe+p.pb+p.pg+p.pd,t:k.xt||'',tekst:String(k.x||'').trim()};
+  }
+  function toonXdOpm(el,X){
+    if(!el) return;
+    var heeft=X.tekst||X.t;
+    el.innerHTML=heeft?'<b>Crossdock</b>'+(X.t?esc(X.t+' · '+(typeNaam(X.t)||''))+(X.tekst?'\n':''):'')+esc(X.tekst):'';
+    el.hidden=!X.tekst;
+  }
   function updateCounts(){
     var ta=0,tb=0,td=0,found=false,orde=[],per={},ct={},tw={};
     /* Paletten en dozen: per HU het ingevulde aantal in de eenheid van het gekozen type (P3 = Europalet, P1 = Gasket, P2/P4 = Blokpalet, B1 = doos). */
@@ -836,16 +858,21 @@ async function sbRest(path,opt){
     orde.sort(function(x,y){return x.localeCompare(y,'nl',{sensitivity:'base'})});
     var rij=orde.map(function(k){return per[k]}),thus=0;
     rij.forEach(function(r){thus+=r.n});
-    $('tpe').textContent=ps.pe;
-    $('tpb').textContent=ps.pb;
-    $('tpg').textContent=ps.pg;
-    $('tpt').textContent=ps.pe+ps.pb+ps.pg;
-    $('tpd').textContent=ps.pd;
-    $('palsums').hidden=!anyPin;
-    n6El.textContent=found?String(ta):'–';
-    n65El.textContent=found?String(tb):'–';
-    $('n4').textContent=found?String(td):'–';
-    var sk=toonSoorten(found,ct,tw);
+    /* Crossdock (sectie 4) telt mee in de totalen op het scherm en op de afdruk; SUM blijft zonder crossdock (de samenvatting telt het apart op). */
+    var X=xdCijfers(),fx=found||X.tot>0||X.pal>0;
+    $('tpe').textContent=ps.pe+X.p.pe;
+    $('tpb').textContent=ps.pb+X.p.pb;
+    $('tpg').textContent=ps.pg+X.p.pg;
+    $('tpt').textContent=ps.pe+ps.pb+ps.pg+X.p.pe+X.p.pb+X.p.pg;
+    $('tpd').textContent=ps.pd+X.p.pd;
+    $('palsums').hidden=!(anyPin||X.pal>0);
+    n6El.textContent=fx?String(ta+X.a):'–';
+    n65El.textContent=fx?String(tb+X.b):'–';
+    $('n4').textContent=fx?String(td):'–';
+    var sk=toonSoorten(fx,ct,tw);
+    $('cxdbox').hidden=!X.tot;$('cxd').textContent=X.tot;
+    if(X.tot) s1nEl.textContent=String(sk.c+X.tot);
+    toonXdOpm($('xdopm3'),X);
     SUM={rij:rij,hus:thus,a:ta,b:tb,d:td,pal:ps,c:sk.c,ct:ct,tw:tw,twn:sk.twn};
     markNul(document.querySelector('section[aria-labelledby="h-tot"]'));
   }
@@ -1176,7 +1203,7 @@ async function sbRest(path,opt){
   function onXd(e){
     if(e.target.classList.contains('st')) kop.xt=e.target.value;
     else if(e.target.id) kop[e.target.id]=e.target.value;
-    saveKop();
+    saveKop();updateCounts();
   }
   xdrow.addEventListener('input',onXd);
   xdrow.addEventListener('change',onXd);
@@ -1185,7 +1212,7 @@ async function sbRest(path,opt){
   function growXd(){xdEl.style.height='auto';xdEl.style.height=Math.max(96,xdEl.scrollHeight)+'px'}
   xdEl.value=kop.x||'';
   growXd();
-  xdEl.addEventListener('input',function(){kop.x=xdEl.value;saveKop();growXd()});
+  xdEl.addEventListener('input',function(){kop.x=xdEl.value;saveKop();growXd();updateCounts()});
   tuEl.addEventListener('input',function(){tuEl.value=formatTU(tuEl.value);kop.t=tuEl.value;saveKop()});
 
   /* PDF: alles op 1 A4-pagina (schaalt automatisch kleiner bij veel HU's, nooit een 2de blad) */
@@ -1247,6 +1274,7 @@ async function sbRest(path,opt){
       +'<div class="sum" data-t="pg"><span class="k">Gasket 80×80</span><span class="v3">'+p.pg+'</span></div>'
       +'<div class="sum" data-t="pd"><span class="k">Dozen</span><span class="v3">'+p.pd+'</span></div>'
       +'<div class="sum end"><span class="k">Totaal paletten</span><span class="v3">'+(p.pe+p.pb+p.pg)+'</span></div>';
+    toonXdOpm($('xdopmsum'),xdCijfers());
     markNul($('sumsec'));
   }
   $('pdfbot').addEventListener('click',function(){

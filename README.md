@@ -25,3 +25,4 @@ Zet GitHub Pages aan op de branch `main`, map `/ (root)`.
 - Bij **Dock** en **TU** staan ook de **laaduur** (met de laaddag) en de gele opmerkingen uit Transportplanning (kolommen `laaduur`, `laaddag` en `opmerkingen` in `dock_opmerkingen`). De laaduur staat ook op de samenvattingsafdruk.
 - De **containers** staan, net als het stukgoed, altijd in een eigen klapvenster.
 - De opmerkingen uit Transportplanning staan in een klapvenster (standaard open) en komen niet op de afdruk; enkel de vrije tekst van de pc en de foto's worden afgedrukt.
+- **Crossdock** telt mee bij 3. Totalen (eigen vakje Crossdock, in totaal containers, 6m/6.5m en paletten). De crossdock-opmerking staat op de afdruk onder de totalen; sectie 4 zelf komt niet meer op papier.
