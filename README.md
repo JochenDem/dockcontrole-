@@ -24,4 +24,4 @@ Zet GitHub Pages aan op de branch `main`, map `/ (root)`.
 - Opruimen `dock_routes`: 2 dagen na de laaddag (kolom `laaddag`, ingevuld door Transportplanning uit de transportagenda of de plandatum); zonder laaddag 7 dagen na de laatste wijziging.
 - Bij **Dock** en **TU** staan ook de **laaduur** (met de laaddag) en de gele opmerkingen uit Transportplanning (kolommen `laaduur`, `laaddag` en `opmerkingen` in `dock_opmerkingen`). De laaduur staat ook op de samenvattingsafdruk.
 - De **containers** staan, net als het stukgoed, altijd in een eigen klapvenster.
-- De opmerkingen uit Transportplanning staan in een klapvenster (standaard open; op de afdruk altijd open).
+- De opmerkingen uit Transportplanning staan in een klapvenster (standaard open) en komen niet op de afdruk; enkel de vrije tekst van de pc en de foto's worden afgedrukt.
