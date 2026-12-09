@@ -411,6 +411,22 @@ tr.bad td{color:var(--warn)}
 .hint{color:var(--muted);font-size:.85rem;margin:0}
 kbd{font-family:var(--font-mono);font-size:.8rem;padding:1px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;background:var(--bg)}
 @media (prefers-reduced-motion:no-preference){textarea{transition:border-color .15s,background .15s}}
+/* 5. Opmerkingen: opmerking van de pc (alleen lezen) + foto's (lage resolutie, max 3). */
+.opmpc{border:1px solid var(--line);border-left:4px solid #e0b400;border-radius:5px;padding:8px 12px;background:var(--bg);white-space:pre-wrap;line-height:1.45}
+.opmpc .lbl{display:block;margin-bottom:2px}
+.fotobar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+label.fotoknop{display:inline-flex;align-items:center;gap:8px;font-weight:600;padding:10px 16px;border-radius:5px;cursor:pointer;background:#d6e7f7;border:1.5px solid #8fb9de;color:#10385c}
+label.fotoknop input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+label.fotoknop.vol{opacity:.5;pointer-events:none}
+.fotos{display:flex;flex-wrap:wrap;gap:10px}
+.fotos figure{position:relative;margin:0;border:1px solid var(--line);border-radius:5px;overflow:hidden;background:var(--bg)}
+.fotos img{display:block;height:130px;width:auto;max-width:100%}
+.fotos figcaption{font-family:var(--font-mono);font-size:.68rem;color:var(--muted);padding:2px 6px}
+.fotos .weg{position:absolute;top:4px;right:4px;width:28px;height:28px;padding:0;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;border:0;font-size:1rem;line-height:28px;text-align:center}
+html.printing #opmsec.leeg,html.onlysum #opmsec.leeg{display:none!important}
+html.printing .fotos img{height:auto;max-height:55mm;max-width:85mm}
+html.printing .fotos .weg,html.printing .fotobar{display:none!important}
+html.printing section[aria-labelledby="h-opm"]{break-inside:avoid;page-break-inside:avoid}
 </style>
 
 </head>
@@ -516,6 +532,16 @@ kbd{font-family:var(--font-mono);font-size:.8rem;padding:1px 6px;border:1px soli
     <div class="xdrow" id="xdrow"></div>
     <textarea id="xd" class="xd" spellcheck="false" placeholder="Vrij in te vullen."></textarea>
     <div class="pdfbar noprint"><button type="button" class="blue" id="pdfbot">Exporteren als PDF</button></div>
+  </section>
+
+  <section class="panel leeg" id="opmsec" aria-labelledby="h-opm">
+    <h2 id="h-opm">5. Opmerkingen</h2>
+    <div class="opmpc" id="opmpc" hidden></div>
+    <div class="fotobar noprint">
+      <label class="fotoknop" id="fotoknop">&#128247; Foto nemen<input type="file" id="fotoin" accept="image/*" capture="environment"></label>
+      <span class="hint" id="fotoinfo">Max. 3 foto's, worden verkleind meegestuurd naar de pc.</span>
+    </div>
+    <div class="fotos" id="fotos"></div>
   </section>
 
   <section class="panel sumonly" id="sumsec" aria-label="Samenvatting per klant">
@@ -1272,6 +1298,36 @@ async function sbRest(path,opt){
   $('toonklaar').addEventListener('change',haalLijst);
 
   /* ---- een route openen ---- */
+  /* ---- 5. Opmerkingen: opmerking van de pc + foto's ----
+     Foto's gaan mee in dock_routes.crossdock.fotos als kleine JPEG (langste zijde 800 px, kwaliteit 0,6),
+     de opmerking van de pc (crossdock.opmerking) wordt enkel getoond en ongewijzigd teruggeschreven. */
+  var FOTOS=[],OPMPC='',FOTOMAX=3;
+  function toonOpm(){
+    var pc=$('opmpc');
+    pc.innerHTML=OPMPC?'<span class="lbl">Opmerking van de pc</span>'+esc(OPMPC):'';
+    pc.hidden=!OPMPC;
+    $('fotos').innerHTML=FOTOS.map(function(f,i){
+      var t=f.t?new Date(f.t).toLocaleTimeString('nl-BE',{hour:'2-digit',minute:'2-digit'}):'';
+      return '<figure><img src="'+esc(f.d)+'" alt="Foto '+(i+1)+'"><figcaption>'+esc(t)+'</figcaption>'
+        +'<button type="button" class="weg" data-i="'+i+'" aria-label="Foto '+(i+1)+' verwijderen">&times;</button></figure>';
+    }).join('');
+    $('fotoknop').classList.toggle('vol',FOTOS.length>=FOTOMAX||!ROW);
+    $('fotoinfo').textContent=!ROW?'Open eerst een route.':(FOTOS.length>=FOTOMAX?'Maximum 3 foto\'s bereikt.':'Max. 3 foto\'s, worden verkleind meegestuurd naar de pc.');
+    $('opmsec').classList.toggle('leeg',!OPMPC&&!FOTOS.length);
+  }
+  function verklein(file){
+    return new Promise(function(ok,nok){
+      var url=URL.createObjectURL(file),img=new Image();
+      img.onload=function(){
+        var m=800,sc=Math.min(1,m/Math.max(img.naturalWidth,img.naturalHeight));
+        var c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*sc);c.height=Math.round(img.naturalHeight*sc);
+        c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+        URL.revokeObjectURL(url);ok(c.toDataURL('image/jpeg',0.6));
+      };
+      img.onerror=function(){URL.revokeObjectURL(url);nok(new Error('foto niet leesbaar'))};
+      img.src=url;
+    });
+  }
   function uitRij(r){
     ROW=r;
     state={};
@@ -1295,9 +1351,11 @@ async function sbRest(path,opt){
     kop.x=c.tekst||'';
     saveKop();fillXdrow();
     var x=$('xd');x.value=kop.x;x.style.height='';growXd();
+    FOTOS=Array.isArray(c.fotos)?c.fotos.filter(function(f){return f&&f.d}):[];
+    OPMPC=String(c.opmerking||'');
     tuEl.value=r.tu;
     knopKlaar(r.status==='klaar');
-    render();
+    render();toonOpm();
     info(r.gecontroleerd_op
       ? 'Afgewerkt '+stamp(r.gecontroleerd_op)+(r.gecontroleerd_door?' door '+r.gecontroleerd_door:'')+' · klaargezet '+stamp(r.klaargezet_op)
       : (r.status==='bezig'?'In controle':'Klaargezet')+' '+stamp(r.klaargezet_op));
@@ -1319,12 +1377,13 @@ async function sbRest(path,opt){
   /* Alles wat is aangeduid terug op nul, de route zelf blijft staan. */
   $('leeg').addEventListener('click',function(){
     if(!ROW){info('Kies eerst een route.','err');return}
-    if(!confirm('Alle vinkjes, paletten, types en crossdockgegevens van TU '+ROW.tu+' leegmaken?')) return;
+    if(!confirm('Alle vinkjes, paletten, types, crossdockgegevens en foto\'s van TU '+ROW.tu+' leegmaken?')) return;
     clearTimeout(wacht);wacht=null;
     state={};saveState();
     kop.xt='';['x6','x65','xpe','xpb','xpg','xpd'].forEach(function(k){kop[k]=''});kop.x='';
     saveKop();fillXdrow();
     var x=$('xd');x.value='';x.style.height='';
+    FOTOS=[];toonOpm();
     render();
     knopKlaar(false);
     bewaar();
@@ -1337,7 +1396,8 @@ async function sbRest(path,opt){
     kop.xt='';['x6','x65','xpe','xpb','xpg','xpd'].forEach(function(k){kop[k]=''});kop.x='';
     saveKop();fillXdrow();
     var x=$('xd');x.value='';x.style.height='';
-    render();info('');toonLijst();
+    FOTOS=[];OPMPC='';
+    render();toonOpm();info('');toonLijst();
   });
 
   /* ---- terugsturen naar de database ---- */
@@ -1361,7 +1421,7 @@ async function sbRest(path,opt){
     if(bezig){opnieuw=true;return false}
     bezig=true;
     var tu=ROW.tu;
-    var body={dock:(ROW.dock||'').trim()||null,hus:huLijst(),crossdock:{t:kop.xt||'',a:kop.x6||'',b:kop.x65||'',pe:kop.xpe||'',pb:kop.xpb||'',pg:kop.xpg||'',pd:kop.xpd||'',tekst:kop.x||''}};
+    var body={dock:(ROW.dock||'').trim()||null,hus:huLijst(),crossdock:{t:kop.xt||'',a:kop.x6||'',b:kop.x65||'',pe:kop.xpe||'',pb:kop.xpb||'',pg:kop.xpg||'',pd:kop.xpd||'',tekst:kop.x||'',opmerking:OPMPC,fotos:FOTOS}};
     if(extra) for(var k in extra) body[k]=extra[k];
     try{
       await sbRest('dock_routes?tu=eq.'+encodeURIComponent(tu),{method:'PATCH',headers:{Prefer:'return=minimal'},body:body});
@@ -1394,6 +1454,25 @@ async function sbRest(path,opt){
   xdrow.addEventListener('change',bewaarStraks);
   $('xd').addEventListener('input',bewaarStraks);
   window.addEventListener('beforeunload',function(){if(wacht){clearTimeout(wacht);bewaar()}});
+  $('fotoin').addEventListener('change',async function(e){
+    var f=e.target.files&&e.target.files[0];e.target.value='';
+    if(!f) return;
+    if(!ROW){info('Open eerst een route.','err');return}
+    if(FOTOS.length>=FOTOMAX){info('Maximum 3 foto\'s per route.','err');return}
+    try{
+      info('Foto verkleinen…');
+      var d=await verklein(f);
+      FOTOS.push({d:d,t:new Date().toISOString(),door:wie()});
+      toonOpm();knopKlaar(false);clearTimeout(wacht);wacht=null;
+      if(await bewaar()) info('Foto bewaard ('+Math.round(d.length*0.75/1024)+' kB).','ok');
+    }catch(err){info((err&&err.message)||'foto mislukt','err')}
+  });
+  $('fotos').addEventListener('click',function(e){
+    var b=e.target.closest('button.weg');if(!b) return;
+    if(!confirm('Deze foto verwijderen?')) return;
+    FOTOS.splice(+b.getAttribute('data-i'),1);
+    toonOpm();knopKlaar(false);clearTimeout(wacht);wacht=null;bewaar();
+  });
 
   $('klaar').addEventListener('click',async function(){
     if(!ROW){info('Kies eerst een route.','err');return}
@@ -1419,12 +1498,12 @@ async function sbRest(path,opt){
   $('lgPw').addEventListener('keydown',function(e){if(e.key==='Enter')$('lgBtn').click()});
   $('lgOut').addEventListener('click',async function(){
     await sbLogout();dbToon();
-    LIJST=[];ROW=null;state={};saveState();knopKlaar(false);render();
+    LIJST=[];ROW=null;state={};saveState();knopKlaar(false);FOTOS=[];OPMPC='';render();toonOpm();
     routes.innerHTML='<div class="empty">Log in om de routes te zien.</div>';
   });
 
   if(dbToon()) haalLijst();
-  render();
+  render();toonOpm();
 
 })();
 </script>
