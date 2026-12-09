@@ -467,6 +467,11 @@ section.vouwsec .vh{cursor:pointer;display:inline-flex;align-items:center;gap:10
 section.vouwsec.dicht .vh .pijl{transform:rotate(0deg)}
 @media screen{html:not(.printing) section.vouwsec.dicht>:not(:first-child){display:none!important}}
 html.printing section.vouwsec .vh .pijl{display:none}
+/* subtotaal in de kop van 3. Totalen (enkel dichtgeklapt) */
+#h-tot .vsum{display:none;font-family:var(--font-mono);font-size:.78rem;font-weight:600;letter-spacing:0;text-transform:none;background:#ffe08a;color:#1a1a1a;border:1px solid #d9a400;border-radius:4px;padding:2px 8px;white-space:normal;line-height:1.35}
+section.vouwsec.dicht #h-tot .vsum:not(:empty){display:block;flex-basis:100%;margin:4px 0 0 20px;width:max-content;max-width:100%}
+#h-tot .vh{flex-wrap:wrap;row-gap:0}
+html.printing #h-tot .vsum{display:none!important}
 </style>
 
 </head>
@@ -844,6 +849,19 @@ async function sbRest(path,opt){
     el.innerHTML=heeft?'<b>Crossdock</b>'+(X.t?esc(X.t+' · '+(typeNaam(X.t)||''))+(X.tekst?'\n':''):'')+esc(X.tekst):'';
     el.hidden=!X.tekst;
   }
+  /* Beknopt subtotaal naast de titel 3. Totalen, enkel zichtbaar als het klapvenster dicht is. */
+  function zetVsum(){
+    var el=document.querySelector('#h-tot .vsum');if(!el) return;
+    function v(id){var x=$(id);return x?x.textContent.trim():''}
+    var c=v('s1n');
+    if(!c||c==='–'){el.textContent='';return}
+    var d=[c+' cont.'];
+    if(+v('n4')) d.push('4m '+v('n4'));
+    d.push('6m '+v('n6'),'6.5m '+v('n65'));
+    if(!$('palsums').hidden&&+v('tpt')) d.push(v('tpt')+' pal.');
+    var tw=document.querySelector('#twsums:not([hidden]) .sum.end .v3');if(tw&&+tw.textContent) d.push(tw.textContent.trim()+' Twinson');
+    el.textContent=d.join(' · ');
+  }
   function updateCounts(){
     var ta=0,tb=0,td=0,found=false,orde=[],per={},ct={},tw={};
     /* Paletten en dozen: per HU het ingevulde aantal in de eenheid van het gekozen type (P3 = Europalet, P1 = Gasket, P2/P4 = Blokpalet, B1 = doos). */
@@ -888,6 +906,7 @@ async function sbRest(path,opt){
     toonXdOpm($('xdopm3'),X);
     SUM={rij:rij,hus:thus,a:ta,b:tb,d:td,pal:ps,c:sk.c,ct:ct,tw:tw,twn:sk.twn};
     markNul(document.querySelector('section[aria-labelledby="h-tot"]'));
+    zetVsum();
   }
   var herschik=null;
   function onField(e){
@@ -957,7 +976,7 @@ async function sbRest(path,opt){
   var VKEY='dockcontrole-vouw',toe={};
   try{toe=JSON.parse(localStorage.getItem(VKEY)||'{}')||{}}catch(e){toe={}}
   /* 'Checked' staat standaard dicht; de andere blokken standaard open. */
-  function toeIs(sec){if(!sec) return false;return sec==='chk'?toe[sec]!==false:!!toe[sec]}
+  function toeIs(sec){if(!sec) return false;return (sec==='chk'||sec.indexOf('sec-')===0)?toe[sec]!==false:!!toe[sec]}
   function vouw(sec){
     if(!sec) return;
     toe[sec]=!toeIs(sec);
@@ -1614,10 +1633,10 @@ async function sbRest(path,opt){
     var h=$(x[1]);if(!h) return;
     var sec=h.closest('section'),key='sec-'+x[0];
     sec.classList.add('vouwsec');
-    h.innerHTML='<span class="vh" role="button" tabindex="0" aria-expanded="true"><span class="pijl"></span>'+h.innerHTML+'</span>';
+    h.innerHTML='<span class="vh" role="button" tabindex="0" aria-expanded="true"><span class="pijl"></span>'+h.innerHTML+(x[0]==='tot'?'<span class="vsum"></span>':'')+'</span>';
     var vh=h.querySelector('.vh');
     function zet(d){sec.classList.toggle('dicht',d);vh.setAttribute('aria-expanded',d?'false':'true')}
-    zet(toeIs(key));
+    zet(toeIs(key));if(x[0]==='tot') zetVsum();
     function wissel(){toe[key]=!toeIs(key);try{localStorage.setItem(VKEY,JSON.stringify(toe))}catch(e){}zet(toe[key])}
     vh.addEventListener('click',wissel);
     vh.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();wissel()}});

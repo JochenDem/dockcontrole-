@@ -27,4 +27,4 @@ Zet GitHub Pages aan op de branch `main`, map `/ (root)`.
 - De opmerkingen uit Transportplanning staan in een klapvenster (standaard open) en komen niet op de afdruk; enkel de vrije tekst van de pc en de foto's worden afgedrukt.
 - **Crossdock** telt mee bij 3. Totalen (eigen vakje Crossdock, in totaal containers, 6m/6.5m en paletten). De crossdock-opmerking staat op de afdruk onder de totalen; sectie 4 zelf komt niet meer op papier.
 - **5. Opmerkingen** heeft een vrij tekstveld **Opmerking controle**; het gaat mee in `dock_routes.crossdock.opmcontrole`, de pc toont het na **Controle ophalen** en drukt het af.
-- **3. Totalen** en **4. Crossdock** staan in een klapvenster (standaard open, keuze bewaard in de browser, op papier altijd open).
+- **3. Totalen** en **4. Crossdock** staan in een klapvenster (standaard dicht, keuze bewaard in de browser, op papier altijd open). Dichtgeklapt toont 3. Totalen een beknopt subtotaal (containers, 4m/6m/6.5m, paletten, Twinson).
